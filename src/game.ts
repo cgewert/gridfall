@@ -74,16 +74,17 @@ export enum GameActions {
 }
 
 export type InputActions = {
-  left: Phaser.Input.Keyboard.Key;
-  right: Phaser.Input.Keyboard.Key;
-  down: Phaser.Input.Keyboard.Key;
-  up: Phaser.Input.Keyboard.Key;
-  rotateLeft: Phaser.Input.Keyboard.Key;
-  rotateRight: Phaser.Input.Keyboard.Key;
+  moveLeft: Phaser.Input.Keyboard.Key;
+  moveRight: Phaser.Input.Keyboard.Key;
+  moveDown: Phaser.Input.Keyboard.Key;
+  moveUp: Phaser.Input.Keyboard.Key;
+  rotateCCW: Phaser.Input.Keyboard.Key;
+  rotateCW: Phaser.Input.Keyboard.Key;
   rotate180: Phaser.Input.Keyboard.Key;
   softDrop: Phaser.Input.Keyboard.Key;
   hardDrop: Phaser.Input.Keyboard.Key;
   hold: Phaser.Input.Keyboard.Key;
+  holdAlternative: Phaser.Input.Keyboard.Key;
   pause: Phaser.Input.Keyboard.Key;
   resetRound: Phaser.Input.Keyboard.Key;
 };
