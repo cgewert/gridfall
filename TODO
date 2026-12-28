@@ -25,3 +25,9 @@
     ☐ Implement Feedback sound when toggling settings
 
     Known Bugs:
+
+    Customizable Key Bindings:
+      ☐ Implement key binding UI
+      ☐ Allow resetting to default key bindings
+      ✔ Settings Service for storing the key bindings @done(26-12-28 16:26)
+      ✔ Load key bindings from the Settings Service on startup @done(26-12-28 16:26)

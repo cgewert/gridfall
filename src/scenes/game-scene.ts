@@ -35,7 +35,7 @@ import {
 } from "../game";
 import * as Decorators from "../ui/decorators/index";
 import { AudioBus } from "../services/AudioBus";
-import { InputSettings } from "../services/InputSettings";
+import { InputSettings, type InputBindings } from "../services/InputSettings";
 import { SettingsEvents } from "../services/SettingsEvents";
 import { SkinSettings } from "../services/SkinSettings";
 import { SpawnSettings, SpawnSystem } from "../services/SpawnSettings";
@@ -82,6 +82,8 @@ export class GameScene extends Phaser.Scene {
   };
   private static readonly PAUSE_OVERLAY_DEPTH = 9999;
   private static readonly MAX_ARR_STEPS_PER_UPDATE = 20;
+
+  private inputBindings!: InputBindings;
 
   private net!: GridfallNetClient;
   private currentTetrimino!: Phaser.GameObjects.Group;
@@ -811,29 +813,35 @@ export class GameScene extends Phaser.Scene {
     );
   }
 
+  private initializeKeyBinding(keyCode: number) {
+    return this.input.keyboard!.addKey(keyCode);
+  }
+
   private setUpKeyboardControls() {
     if (!this.input?.keyboard) return;
 
-    this.keys = {
-      left: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT),
-      right: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT),
-      down: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN),
-      up: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.UP),
-      hardDrop: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.UP),
-      softDrop: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN),
-      rotateLeft: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Y),
-      rotateRight: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.X),
-      rotate180: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.C),
-      hold: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE),
-      pause: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.P),
-      resetRound: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R),
-    };
+    // Load input bindings from settings
+    InputSettings.init(this.game);
+    InputSettings.load();
+    this.inputBindings = InputSettings.InputBinding;
 
-    // TODO: Refactor to use the key objects instead of global events
-    this.input.keyboard.on("keydown-SPACE", () => {
-      if (this.isPaused || this.phase !== RoundPhase.Running) return;
-      this.holdTetrimino();
-    });
+    this.keys = {
+      moveLeft: this.initializeKeyBinding(this.inputBindings.moveLeft),
+      moveRight: this.initializeKeyBinding(this.inputBindings.moveRight),
+      moveDown: this.initializeKeyBinding(this.inputBindings.moveDown),
+      moveUp: this.initializeKeyBinding(this.inputBindings.moveUp),
+      hardDrop: this.initializeKeyBinding(this.inputBindings.hardDrop),
+      softDrop: this.initializeKeyBinding(this.inputBindings.softDrop),
+      rotateCCW: this.initializeKeyBinding(this.inputBindings.rotateCCW),
+      rotateCW: this.initializeKeyBinding(this.inputBindings.rotateCW),
+      rotate180: this.initializeKeyBinding(this.inputBindings.rotate180),
+      hold: this.initializeKeyBinding(this.inputBindings.hold),
+      holdAlternative: this.initializeKeyBinding(
+        this.inputBindings.holdAlternative,
+      ),
+      pause: this.initializeKeyBinding(this.inputBindings.pause),
+      resetRound: this.initializeKeyBinding(this.inputBindings.resetRound),
+    };
 
     // TODO: At a later point setup multiplayer keybinds
     this.input.keyboard?.on("keydown-Q", () => {
@@ -852,9 +860,6 @@ export class GameScene extends Phaser.Scene {
       if (this.isPaused) {
         this.pauseIndex = Math.abs(this.pauseIndex - 1) % 2;
         this.updatePauseHighlight();
-      } else {
-        if (this.phase !== RoundPhase.Running) return;
-        this.hardDrop();
       }
     });
 
@@ -889,8 +894,10 @@ export class GameScene extends Phaser.Scene {
   private handleMovement(time: number, delta: number): void {
     if (this.phase !== RoundPhase.Running) return;
 
-    const leftJustPressed = Phaser.Input.Keyboard.JustDown(this.keys.left);
-    const rightJustPressed = Phaser.Input.Keyboard.JustDown(this.keys.right);
+    const leftJustPressed = Phaser.Input.Keyboard.JustDown(this.keys.moveLeft);
+    const rightJustPressed = Phaser.Input.Keyboard.JustDown(
+      this.keys.moveRight,
+    );
 
     if (leftJustPressed) {
       this.beginHold("left", time);
@@ -901,8 +908,8 @@ export class GameScene extends Phaser.Scene {
     } else {
       // Recognize Pre-hold (key isDown, but held flag is false)
       // This happens, for example, if the player holds the key before the spawn.
-      const leftDown = this.keys.left.isDown;
-      const rightDown = this.keys.right.isDown;
+      const leftDown = this.keys.moveLeft.isDown;
+      const rightDown = this.keys.moveRight.isDown;
 
       if (leftDown && !rightDown && !this.movementState.left.held) {
         this.beginHold("left", time);
@@ -914,16 +921,16 @@ export class GameScene extends Phaser.Scene {
     }
 
     // Key-Up => end hold
-    if (this.keys.left.isUp) this.movementState.left.held = false;
-    if (this.keys.right.isUp) this.movementState.right.held = false;
+    if (this.keys.moveLeft.isUp) this.movementState.left.held = false;
+    if (this.keys.moveRight.isUp) this.movementState.right.held = false;
 
     // ARR / Apply DAS with catch-up
-    if (this.keys.left.isDown) this.applyAutoShift("left", time);
-    if (this.keys.right.isDown) this.applyAutoShift("right", time);
+    if (this.keys.moveLeft.isDown) this.applyAutoShift("left", time);
+    if (this.keys.moveRight.isDown) this.applyAutoShift("right", time);
   }
 
   private handleSoftDrop(delta: number): void {
-    if (this.keys.down.isDown && this.phase === RoundPhase.Running) {
+    if (this.keys.moveDown.isDown && this.phase === RoundPhase.Running) {
       // Soft Drop: Instant fall with SDF speed
       const cellsToFall = this.SDF * (delta / 1000);
       let remainingFall = cellsToFall;
@@ -962,7 +969,7 @@ export class GameScene extends Phaser.Scene {
     if (this.phase !== RoundPhase.Running) return;
 
     // Soft drop takes precedence over gravity
-    if (this.keys.down.isDown) return;
+    if (this.keys.moveDown.isDown) return;
 
     const dt = delta / 1000;
     const effectiveFallSpeed = this.fallSpeed; // rows (cells) per second
@@ -1015,14 +1022,22 @@ export class GameScene extends Phaser.Scene {
     this.checkGroundedState();
   }
 
+  private handleHold(): void {
+    if (this.isPaused || this.phase !== RoundPhase.Running) return;
+
+    if (this.keys.hold.isDown || this.keys.holdAlternative.isDown) {
+      this.holdPiece();
+    }
+  }
+
   private handleRotationInput(): void {
     if (this.isPaused || this.phase !== RoundPhase.Running) return;
 
-    if (Phaser.Input.Keyboard.JustDown(this.keys.rotateLeft)) {
+    if (Phaser.Input.Keyboard.JustDown(this.keys.rotateCCW)) {
       if (this.rotatePiece("left")) this.resetLockDelay();
     }
 
-    if (Phaser.Input.Keyboard.JustDown(this.keys.rotateRight)) {
+    if (Phaser.Input.Keyboard.JustDown(this.keys.rotateCW)) {
       if (this.rotatePiece("right")) this.resetLockDelay();
     }
   }
@@ -1186,7 +1201,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private holdTetrimino(): void {
+  private holdPiece(): void {
     // TODO: Introduce a gameplay rule option to allow multiple holds per turn
     if (this.holdUsedThisTurn) return;
 
@@ -1727,11 +1742,21 @@ export class GameScene extends Phaser.Scene {
     if (!this.isPaused && !this.gameOver) {
       this.handleMovement(time, delta);
       this.handleRotationInput();
+      this.handleHold();
       this.handleSoftDrop(delta);
+      this.handleHardDrop();
       this.handleGravity(delta);
       this.handleLockDelay(delta);
       this.updatePiecePosition();
       this.updateLockDelayVisual();
+    }
+  }
+
+  private handleHardDrop() {
+    if (this.phase !== RoundPhase.Running) return;
+    console.log(this.keys.hardDrop.repeats);
+    if (Phaser.Input.Keyboard.JustDown(this.keys.hardDrop)) {
+      this.hardDrop();
     }
   }
 
@@ -1898,8 +1923,8 @@ export class GameScene extends Phaser.Scene {
    * even if the spawn happens in the same frame after handleMovement.
    */
   private applyPreHoldOnSpawn(time: number) {
-    const leftDown = this.keys.left?.isDown;
-    const rightDown = this.keys.right?.isDown;
+    const leftDown = this.keys.moveLeft?.isDown;
+    const rightDown = this.keys.moveRight?.isDown;
 
     if (leftDown && !rightDown) {
       if (!this.movementState.left.held) this.beginHold("left", time);
