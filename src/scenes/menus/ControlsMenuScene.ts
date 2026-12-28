@@ -2,6 +2,8 @@ import { t } from "i18next";
 import { InputSettings } from "../../services/InputSettings";
 import { BaseMenuScene } from "../../ui/menu/BaseMenu";
 import { AudioBus } from "../../services/AudioBus";
+import { DEFAULT_MENU_FONT, DEFAULT_FONT_COLOR } from "../../fonts.ts";
+import { SettingsEvents } from "../../services/SettingsEvents.ts";
 
 type SliderRef = {
   name: "DAS" | "ARR" | "SDF";
@@ -17,14 +19,25 @@ type SliderRef = {
   max: number;
   w: number;
   h: number;
-  leftX: number; // left edge of the slider bar (inside modal)
+  leftX: number;
   cy: number;
+};
+
+const ToolTipTextStyle = {
+  fontFamily: DEFAULT_MENU_FONT,
+  fontSize: "24px",
+  color: DEFAULT_FONT_COLOR,
+  align: "center",
+  stroke: "#000000",
+  strokeThickness: 4,
 };
 
 export class ControlsMenuScene extends BaseMenuScene {
   public static readonly KEY = "ControlsMenuScene";
   private static readonly HINT = "hints.mnu-controls";
   private static readonly CONTENT_PADDING_LEFT = 50;
+
+  private tooltips: Phaser.GameObjects.Text[] = [];
 
   private sliders: SliderRef[] = [];
   private activeIndex = 0;
@@ -35,7 +48,6 @@ export class ControlsMenuScene extends BaseMenuScene {
   private onLeft!: () => void;
   private onRight!: () => void;
 
-  // Computed left edge inside the modal container (local coords)
   private contentLeftX = 0;
 
   constructor() {
@@ -47,18 +59,14 @@ export class ControlsMenuScene extends BaseMenuScene {
 
     AudioBus.AddSceneAudio(this, "settings-reset");
 
-    // Compute the modal width (fallback if bounds are 0 for any reason)
     const modalBounds = this.modal.getBounds();
     const modalW =
       modalBounds.width && modalBounds.width > 0
         ? modalBounds.width
         : Math.min(760, this.scale.width - 80);
 
-    // If the modal background is centered at (0,0) in modal-local space,
-    // its left edge is -modalW/2. Add padding.
     this.contentLeftX = -modalW / 2 - ControlsMenuScene.CONTENT_PADDING_LEFT;
 
-    // Slider rows (all left-aligned)
     this.addSlider(
       -30,
       "DAS",
@@ -67,7 +75,7 @@ export class ControlsMenuScene extends BaseMenuScene {
       (v) => `${v} ms`,
       5,
       0,
-      250
+      250,
     );
     this.addSlider(
       50,
@@ -77,7 +85,7 @@ export class ControlsMenuScene extends BaseMenuScene {
       (v) => `${v} ms`,
       1,
       0,
-      100
+      100,
     );
     this.addSlider(
       130,
@@ -87,9 +95,24 @@ export class ControlsMenuScene extends BaseMenuScene {
       (v) => `${v} ${t("units.cells/s")}`,
       1,
       1,
-      80
+      80,
     );
-
+    this.tooltips = [];
+    this.tooltips.push(
+      this.add
+        .text(0, 0, t("hints.mnu-controls-das"), ToolTipTextStyle)
+        .setVisible(false),
+    );
+    this.tooltips.push(
+      this.add
+        .text(0, 0, t("hints.mnu-controls-arr"), ToolTipTextStyle)
+        .setVisible(false),
+    );
+    this.tooltips.push(
+      this.add
+        .text(0, 0, t("hints.mnu-controls-sdf"), ToolTipTextStyle)
+        .setVisible(false),
+    );
     this.setActiveSlider(0);
 
     const k = this.input.keyboard!;
@@ -108,6 +131,7 @@ export class ControlsMenuScene extends BaseMenuScene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.onShutdown, this);
     this.events.on(Phaser.Scenes.Events.SLEEP, this.onShutdown, this);
+    this.events.on(SettingsEvents.LanguageChanged, this.onLanguageChange, this);
   }
 
   public preload(): void {
@@ -122,7 +146,7 @@ export class ControlsMenuScene extends BaseMenuScene {
     format: (v: number) => string,
     step: number,
     min: number,
-    max: number
+    max: number,
   ) {
     const w = 520;
     const h = 16;
@@ -197,6 +221,21 @@ export class ControlsMenuScene extends BaseMenuScene {
         });
       }
     });
+
+    // Hide all tooltips except the active one and align the active one to the content container
+    this.tooltips.forEach((t, idx) => {
+      t.setVisible(idx === this.activeIndex);
+      if (idx === this.activeIndex) {
+        t.setOrigin(0.5, 0);
+        t.setPosition(
+          this.modal.x + this.modal.width / 2,
+          // The modal has no actual render height, so we approximate it using the scale height
+          this.modal.y - (this.scale.height * 0.52) / 2 - t.height - 20,
+        );
+      }
+    });
+    // Show tooltip for active entry
+    this.tooltips[this.activeIndex].setVisible(true);
   }
 
   private nudgeActive(dir: -1 | 1) {

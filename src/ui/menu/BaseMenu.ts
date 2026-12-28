@@ -75,7 +75,7 @@ export abstract class BaseMenuScene extends Phaser.Scene {
       -panelHeight / 2,
       panelWidth,
       panelHeight,
-      radius
+      radius,
     );
     g.lineStyle(2, 0x00ffff, 0.85);
     g.strokeRoundedRect(
@@ -83,7 +83,7 @@ export abstract class BaseMenuScene extends Phaser.Scene {
       -panelHeight / 2,
       panelWidth,
       panelHeight,
-      radius
+      radius,
     );
     this.modal.add(g);
 
@@ -150,7 +150,7 @@ export abstract class BaseMenuScene extends Phaser.Scene {
     this.events.off(
       SettingsEvents.LanguageChanged,
       this.onLanguageChange,
-      this
+      this,
     );
   }
 }

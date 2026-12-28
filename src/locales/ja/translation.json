@@ -36,7 +36,10 @@
     "mnu-credits": "ESC 戻る",
     "mnu-controls": "↑↓ ナビゲーション  ←→ 変更  ⏎ 選択  R デフォルトにリセット  ESC 戻る",
     "mnu-audio": "↑↓ ナビゲーション  ←→ 変更  ⏎ 選択  ESC 戻る",
-    "mnu-general": "↑↓ ナビゲーション  ←→ 変更  ⏎ 選択  ESC 戻る"
+    "mnu-general": "↑↓ ナビゲーション  ←→ 変更  ⏎ 選択  ESC 戻る",
+    "mnu-controls-das": "Delayed auto shift は、左または右を押し続けたときにピースが繰り返し移動し始めるまでの時間を決定します",
+    "mnu-controls-arr": "Automatic repeat rate は、左または右を押し続けたときにピースがどれだけ速く移動するかを決定します",
+    "mnu-controls-sdf": "Soft drop factor は、ソフトドロップ時にピースがどれだけ速く落下するかをセル/秒で決定します"
   },
   "debug": {
     "rotationNotPossible": "回転不可"

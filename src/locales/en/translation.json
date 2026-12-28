@@ -36,7 +36,10 @@
     "mnu-credits": "ESC Back",
     "mnu-controls": "↑↓ Navigation  ←→ Change  ⏎ Select  R Reset to Default  ESC Back",
     "mnu-audio": "↑↓ Navigation  ←→ Change  ⏎ Select  ESC Back",
-    "mnu-general": "↑↓ Navigation  ←→ Change  ⏎ Select  ESC Back"
+    "mnu-general": "↑↓ Navigation  ←→ Change  ⏎ Select  ESC Back",
+    "mnu-controls-das": "Delayed auto shift determines how long you need to hold left or right before the piece starts moving repeatedly",
+    "mnu-controls-arr": "Automatic repeat rate determines how fast the piece moves when holding left or right",
+    "mnu-controls-sdf": "Soft drop factor determines in cells/s how fast the piece falls when soft dropping"
   },
   "debug": {
     "rotationNotPossible": "Rotation not possible"

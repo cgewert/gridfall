@@ -36,7 +36,10 @@
     "mnu-credits": "ESC Retour",
     "mnu-controls": "↑↓ Navigation  ←→ Changer  ⏎ Sélectionner  R Réinitialiser par défaut  ESC Retour",
     "mnu-audio": "↑↓ Navigation  ←→ Changer  ⏎ Sélectionner  ESC Retour",
-    "mnu-general": "↑↓ Navigation  ←→ Changer  ⏎ Sélectionner  ESC Retour"
+    "mnu-general": "↑↓ Navigation  ←→ Changer  ⏎ Sélectionner  ESC Retour",
+    "mnu-controls-das": "Delayed auto shift détermine combien de temps vous devez maintenir la touche gauche ou droite avant que la pièce ne commence à se déplacer de manière répétée",
+    "mnu-controls-arr": "Automatic repeat rate détermine la vitesse à laquelle la pièce se déplace lorsque vous maintenez la touche gauche ou droite",
+    "mnu-controls-sdf": "Soft drop factor détermine en cellules/s la vitesse à laquelle la pièce tombe lors d'une descente douce"
   },
   "debug": {
     "rotationNotPossible": "Rotation non possible"

@@ -2,6 +2,8 @@
   Release 1.0.2:
     ☐ Fix T-Spin Triple detection detecting T-Spin double
     ☐ build Standalone download version based on electron app @started(26-01-15 23:02)
+    ☐ Make BaseMenu auto subscribe to on language change events
+    ☐ Make BaseMenus language change handler abstract and implement it in derived classes
 
     Standalone version tasks:
       ✔ Add icon to executable @done(26-01-19 21:09)
@@ -21,3 +23,5 @@
     ☐ Add number of perfect clears achieved
   Settings:
     ☐ Implement Feedback sound when toggling settings
+
+    Known Bugs:

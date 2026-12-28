@@ -36,7 +36,10 @@
     "mnu-credits": "ESC Zurück",
     "mnu-controls": "↑↓ Navigation  ←→ Ändern  ⏎ Auswahl R Standard wiederherstellen ESC Zurück",
     "mnu-audio": "↑↓ Navigation  ←→ Ändern  ⏎ Auswahl  ESC Zurück",
-    "mnu-general": "↑↓ Navigation  ←→ Ändern  ⏎ Auswahl  ESC Zurück"
+    "mnu-general": "↑↓ Navigation  ←→ Ändern  ⏎ Auswahl  ESC Zurück",
+    "mnu-controls-das": "Delayed auto shift legt fest, wie lange du links oder rechts halten musst, bevor sich das Teil wiederholt bewegt",
+    "mnu-controls-arr": "Automatic repeat rate legt fest, wie schnell sich ein Teil weiderholt bewegt, wenn du links oder rechts hältst",
+    "mnu-controls-sdf": "Soft drop factor legt in Zellen/s fest, wie schnell das Teil fällt, wenn du einen Soft drop ausführst"
   },
   "debug": {
     "rotationNotPossible": "Rotation nicht möglich"
