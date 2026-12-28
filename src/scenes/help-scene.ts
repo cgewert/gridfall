@@ -1,5 +1,7 @@
 import Phaser from "phaser";
 import i18next from "i18next";
+import { InputSettings } from "../services/InputSettings";
+import { actionLabels, inputActions, keyLabel } from "../ui/keyBindings";
 
 export class HelpScene extends Phaser.Scene {
   public static readonly KEY = "HelpScene";
@@ -8,24 +10,10 @@ export class HelpScene extends Phaser.Scene {
     super(HelpScene.KEY);
   }
 
-  private getRotateLeftLabel(): string {
-    const lang = (i18next.language || "en").toLowerCase();
-
-    // de: QWERTZ → Y
-    if (lang.startsWith("de")) return "Y";
-
-    // fr: AZERTY → W
-    if (lang.startsWith("fr")) return "W";
-
-    // ja: JIS QWERTY based → Z
-    // en + default → Z
-    return "Z";
-  }
-
   public create(): void {
     const { width, height } = this.scale;
 
-    this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.65);
+    this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.97);
 
     const title = i18next.t("labels.mnu-help");
     this.add
@@ -35,53 +23,19 @@ export class HelpScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    const lines: Array<[string, string]> = [
-      [i18next.t("controls.moveLeft"), "←"],
-      [i18next.t("controls.moveRight"), "→"],
-      [i18next.t("controls.softDrop"), "↓"],
-      [i18next.t("controls.hardDrop"), "↑"],
-      [i18next.t("controls.rotateCounterClockwise"), this.getRotateLeftLabel()],
-      [i18next.t("controls.rotateClockwise"), "X"],
-      [i18next.t("controls.hold"), "SPACE"],
-      [i18next.t("controls.pause"), "P"],
-      [i18next.t("controls.restartRound"), "R"],
-      [i18next.t("controls.back"), "ESC"],
-    ];
-
-    const startY = height * 0.22;
-    const rowH = 34;
-    const leftX = width * 0.25;
-    const actionTexts: Phaser.GameObjects.Text[] = [];
-    const keyTexts: Phaser.GameObjects.Text[] = [];
-
-    lines.forEach(([action, key], i) => {
-      const y = startY + i * rowH;
-
-      const actionText = this.add
-        .text(leftX, y, action, {
-          fontFamily: "Orbitron",
-          fontSize: "22px",
-        })
+    const bindings = InputSettings.InputBinding;
+    const style = { fontFamily: "Orbitron, sans-serif", fontSize: "22px" };
+    inputActions.forEach((action, i) => {
+      const y = height * 0.22 + i * 42;
+      this.add
+        .text(width * 0.25, y, i18next.t(actionLabels[action]), style)
         .setOrigin(0, 0.5);
 
-      const keyText = this.add
-        .text(0, y, key, {
-          fontFamily: "Orbitron",
-          fontSize: "22px",
-        })
+      this.add
+        .text(width * 0.75, y, keyLabel(bindings[action]) ?? "?", style)
+        .setColor("#70faff")
         .setOrigin(1, 0.5);
-
-      actionTexts.push(actionText);
-      keyTexts.push(keyText);
     });
-
-    const gap = 24;
-    const maxActionW = Math.max(...actionTexts.map((t) => t.width));
-    const marginRight = 80;
-    const keyRightX = this.scale.width - marginRight;
-    const minKeyRightX = leftX + maxActionW + gap + 1;
-    const finalKeyRightX = Math.max(keyRightX, minKeyRightX);
-    keyTexts.forEach((t) => t.setX(finalKeyRightX));
 
     const hint = "ESC: " + i18next.t("labels.back");
     this.add

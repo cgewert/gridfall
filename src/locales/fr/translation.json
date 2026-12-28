@@ -20,6 +20,8 @@
     "mnu-options": "Options",
     "mnu-credits": "Crédits",
     "mnu-controls": "Contrôles",
+    "keyBindings": "Touches",
+    "handling": "Réactivité",
     "mnu-highscores": "Hauts scores",
     "mnu-audio": "Audio",
     "mnu-general": "Général",
@@ -34,12 +36,16 @@
     "mnu-default": "↑↓ Navigation  ←→ Changer  ⏎ Sélectionner  ESC Retour",
     "mnu-options": "↑↓ Navigation  ←→ Changer  ⏎ Sélectionner  ESC Retour",
     "mnu-credits": "ESC Retour",
-    "mnu-controls": "↑↓ Navigation  ←→ Changer  ⏎ Sélectionner  R Réinitialiser par défaut  ESC Retour",
+    "mnu-controls": "↑↓ Choisir    Entrée Affecter    Tab Réactivité    R Réinitialiser les touches    Échap Retour",
+    "mnu-controls-handling": "↑↓ Choisir    ←→ Régler    Tab Touches    R Réinitialiser la réactivité    Échap Retour",
+    "mnu-controls-capture": "Appuyez sur une touche    Échap Annuler",
+    "mnu-controls-conflict": "{{key}} est déjà affectée à « {{action}} ». Appuyez sur une autre touche ou sur Échap pour annuler.",
+    "mnu-controls-invalid": "Choisissez une autre touche ou appuyez sur Échap pour annuler.",
     "mnu-audio": "↑↓ Navigation  ←→ Changer  ⏎ Sélectionner  ESC Retour",
     "mnu-general": "↑↓ Navigation  ←→ Changer  ⏎ Sélectionner  ESC Retour",
-    "mnu-controls-das": "Delayed auto shift détermine combien de temps vous devez maintenir la touche gauche ou droite avant que la pièce ne commence à se déplacer de manière répétée",
-    "mnu-controls-arr": "Automatic repeat rate détermine la vitesse à laquelle la pièce se déplace lorsque vous maintenez la touche gauche ou droite",
-    "mnu-controls-sdf": "Soft drop factor détermine en cellules/s la vitesse à laquelle la pièce tombe lors d'une descente douce"
+    "mnu-controls-das": "Délai avant le déplacement automatique si vous maintenez gauche ou droite.",
+    "mnu-controls-arr": "Délai entre deux pas de côté. À 0, la pièce va immédiatement jusqu’au bord.",
+    "mnu-controls-sdf": "Nombre de cases parcourues par seconde en descente douce."
   },
   "debug": {
     "rotationNotPossible": "Rotation non possible"
@@ -59,11 +65,15 @@
   "controls": {
     "moveLeft": "Déplacer à gauche",
     "moveRight": "Déplacer à droite",
+    "moveUp": "Monter (menu de pause)",
+    "moveDown": "Descendre (menu de pause)",
     "softDrop": "Descente douce",
     "hardDrop": "Descente rapide",
-    "rotateClockwise": "Tourner la pièce dans le sens des aiguilles d'une montre",
-    "rotateCounterClockwise": "Tourner la pièce dans le sens inverse des aiguilles d'une montre",
+    "rotateClockwise": "Tourner à droite",
+    "rotateCounterClockwise": "Tourner à gauche",
+    "rotate180": "Tourner de 180° (inactif)",
     "hold": "Maintenir la pièce",
+    "holdAlternative": "Maintenir la pièce (autre touche)",
     "pause": "Mettre le jeu en pause",
     "restartRound": "Redémarrer la manche",
     "back": "Retour"

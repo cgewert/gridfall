@@ -20,6 +20,8 @@
     "mnu-options": "オプション",
     "mnu-credits": "クレジット",
     "mnu-controls": "コントロール",
+    "keyBindings": "キー設定",
+    "handling": "移動設定",
     "mnu-highscores": "ハイスコア",
     "mnu-audio": "オーディオ",
     "mnu-general": "一般",
@@ -34,12 +36,16 @@
     "mnu-default": "↑↓ ナビゲーション  ←→ 変更  ⏎ 選択  ESC 戻る",
     "mnu-options": "↑↓ ナビゲーション  ←→ 変更  ⏎ 選択  ESC 戻る",
     "mnu-credits": "ESC 戻る",
-    "mnu-controls": "↑↓ ナビゲーション  ←→ 変更  ⏎ 選択  R デフォルトにリセット  ESC 戻る",
+    "mnu-controls": "↑↓ 選択    Enter キー変更    Tab 移動設定    R キー設定をリセット    Esc 戻る",
+    "mnu-controls-handling": "↑↓ 選択    ←→ 調整    Tab キー設定    R 移動設定をリセット    Esc 戻る",
+    "mnu-controls-capture": "キーを押してください    Esc キャンセル",
+    "mnu-controls-conflict": "{{key}} は「{{action}}」に割り当て済みです。別のキーを押すか、Esc でキャンセルしてください。",
+    "mnu-controls-invalid": "別のキーを押すか、Esc でキャンセルしてください。",
     "mnu-audio": "↑↓ ナビゲーション  ←→ 変更  ⏎ 選択  ESC 戻る",
     "mnu-general": "↑↓ ナビゲーション  ←→ 変更  ⏎ 選択  ESC 戻る",
-    "mnu-controls-das": "Delayed auto shift は、左または右を押し続けたときにピースが繰り返し移動し始めるまでの時間を決定します",
-    "mnu-controls-arr": "Automatic repeat rate は、左または右を押し続けたときにピースがどれだけ速く移動するかを決定します",
-    "mnu-controls-sdf": "Soft drop factor は、ソフトドロップ時にピースがどれだけ速く落下するかをセル/秒で決定します"
+    "mnu-controls-das": "左右のキーを押し続けてから、自動で横移動を始めるまでの時間です。",
+    "mnu-controls-arr": "横に1マスずつ移動する間隔です。0にすると一瞬で端まで移動します。",
+    "mnu-controls-sdf": "ソフトドロップ中に1秒間で落下するマス数です。"
   },
   "debug": {
     "rotationNotPossible": "回転不可"
@@ -59,13 +65,17 @@
   "controls": {
     "moveLeft": "左に移動",
     "moveRight": "右に移動",
+    "moveUp": "上に移動（一時停止メニュー）",
+    "moveDown": "下に移動（一時停止メニュー）",
     "softDrop": "ソフトドロップ",
     "hardDrop": "ハードドロップ",
     "rotateClockwise": "時計回りに回転",
     "rotateCounterClockwise": "反時計回りに回転",
+    "rotate180": "180°回転（無効）",
     "hold": "ピースをホールド",
+    "holdAlternative": "ピースをホールド（予備キー）",
     "pause": "ゲームを一時停止",
-    "restartRound": "ラウンドを再開",
+    "restartRound": "ラウンドをやり直す",
     "back": "戻る"
   },
   "highscores": {

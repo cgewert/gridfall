@@ -20,6 +20,8 @@
     "mnu-options": "Options",
     "mnu-credits": "Credits",
     "mnu-controls": "Controls",
+    "keyBindings": "Key bindings",
+    "handling": "Handling",
     "mnu-highscores": "Highscores",
     "mnu-audio": "Audio",
     "mnu-general": "General",
@@ -34,12 +36,16 @@
     "mnu-default": "↑↓ Navigation  ←→ Change  ⏎ Select  ESC Back",
     "mnu-options": "↑↓ Navigation  ←→ Change  ⏎ Select  ESC Back",
     "mnu-credits": "ESC Back",
-    "mnu-controls": "↑↓ Navigation  ←→ Change  ⏎ Select  R Reset to Default  ESC Back",
+    "mnu-controls": "↑↓ Select    Enter Rebind    Tab Handling    R Reset keys    Esc Back",
+    "mnu-controls-handling": "↑↓ Select    ←→ Adjust    Tab Key bindings    R Reset handling    Esc Back",
+    "mnu-controls-capture": "Press a key    Esc Cancel",
+    "mnu-controls-conflict": "{{key}} is already assigned to {{action}}. Press another key or Esc to cancel.",
+    "mnu-controls-invalid": "Choose a different key or press Esc to cancel.",
     "mnu-audio": "↑↓ Navigation  ←→ Change  ⏎ Select  ESC Back",
     "mnu-general": "↑↓ Navigation  ←→ Change  ⏎ Select  ESC Back",
-    "mnu-controls-das": "Delayed auto shift determines how long you need to hold left or right before the piece starts moving repeatedly",
-    "mnu-controls-arr": "Automatic repeat rate determines how fast the piece moves when holding left or right",
-    "mnu-controls-sdf": "Soft drop factor determines in cells/s how fast the piece falls when soft dropping"
+    "mnu-controls-das": "How long to hold left or right before the piece starts moving automatically.",
+    "mnu-controls-arr": "Time between sideways steps. Set to 0 for instant movement to the edge.",
+    "mnu-controls-sdf": "How many cells the piece falls per second while you hold Soft Drop."
   },
   "debug": {
     "rotationNotPossible": "Rotation not possible"
@@ -59,11 +65,15 @@
   "controls": {
     "moveLeft": "Move Left",
     "moveRight": "Move Right",
+    "moveUp": "Move Up (pause menu)",
+    "moveDown": "Move Down (pause menu)",
     "softDrop": "Soft Drop",
     "hardDrop": "Hard Drop",
-    "rotateClockwise": "Rotate piece Clockwise",
-    "rotateCounterClockwise": "Rotate piece Counterclockwise",
-    "hold": "Hold piece",
+    "rotateClockwise": "Rotate Clockwise",
+    "rotateCounterClockwise": "Rotate Counterclockwise",
+    "rotate180": "Rotate 180° (inactive)",
+    "hold": "Hold",
+    "holdAlternative": "Hold (alternate)",
     "pause": "Pause Game",
     "restartRound": "Restart Round",
     "back": "Back"

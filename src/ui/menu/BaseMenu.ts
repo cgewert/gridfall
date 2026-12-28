@@ -11,6 +11,8 @@ export abstract class BaseMenuScene extends Phaser.Scene {
   /*** Content container for the menu */
   protected modal!: Phaser.GameObjects.Container;
   protected contentBox!: Phaser.GameObjects.Rectangle;
+  protected panelWidth = 720;
+  protected panelHeight = 440;
   protected title!: string; // Set the translation identifier for the title here
   protected hint!: string; // Set the translation identifier for the hint here
   protected textStyleTitle: Phaser.Types.GameObjects.Text.TextStyle = {
@@ -64,8 +66,7 @@ export abstract class BaseMenuScene extends Phaser.Scene {
 
     // Create content panel
     this.modal = this.add.container(width * 0.5, height * 0.52);
-    const panelWidth = 720;
-    const panelHeight = 440;
+    const { panelWidth, panelHeight } = this;
     const radius = 16;
     const g = this.add.graphics();
 
@@ -110,7 +111,9 @@ export abstract class BaseMenuScene extends Phaser.Scene {
       .setOrigin(0.5);
     this.modal.add(this.textHint);
 
-    this.input.keyboard?.on("keydown-ESC", () => this.close());
+    this.input.keyboard?.on("keydown-ESC", (event: KeyboardEvent) => {
+      if (!event.repeat) this.close();
+    });
     // TODO: Gamepad input will be supported later
     // this.input.gamepad?.on("down", (_pad: any, btn: any, val: number) => {
     //   if (val === 0) return;

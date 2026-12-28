@@ -20,6 +20,8 @@
     "mnu-options": "Optionen",
     "mnu-credits": "Mitwirkende",
     "mnu-controls": "Steuerung",
+    "keyBindings": "Tastenbelegung",
+    "handling": "Bewegung",
     "mnu-audio": "Audio",
     "mnu-general": "Allgemein",
     "mnu-highscores": "Highscores",
@@ -34,12 +36,16 @@
     "mnu-default": "↑↓ Navigation  ←→ Ändern  ⏎ Auswahl  ESC Zurück",
     "mnu-options": "↑↓ Navigation  ←→ Ändern  ⏎ Auswahl  ESC Zurück",
     "mnu-credits": "ESC Zurück",
-    "mnu-controls": "↑↓ Navigation  ←→ Ändern  ⏎ Auswahl R Standard wiederherstellen ESC Zurück",
+    "mnu-controls": "↑↓ Auswahl    Enter Belegen    Tab Bewegung    R Tasten zurücksetzen    Esc Zurück",
+    "mnu-controls-handling": "↑↓ Auswahl    ←→ Ändern    Tab Tastenbelegung    R Bewegung zurücksetzen    Esc Zurück",
+    "mnu-controls-capture": "Drücke eine Taste    Esc Abbrechen",
+    "mnu-controls-conflict": "{{key}} ist bereits mit „{{action}}“ belegt. Drücke eine andere Taste oder Esc zum Abbrechen.",
+    "mnu-controls-invalid": "Drücke eine andere Taste oder Esc zum Abbrechen.",
     "mnu-audio": "↑↓ Navigation  ←→ Ändern  ⏎ Auswahl  ESC Zurück",
     "mnu-general": "↑↓ Navigation  ←→ Ändern  ⏎ Auswahl  ESC Zurück",
-    "mnu-controls-das": "Delayed auto shift legt fest, wie lange du links oder rechts halten musst, bevor sich das Teil wiederholt bewegt",
-    "mnu-controls-arr": "Automatic repeat rate legt fest, wie schnell sich ein Teil weiderholt bewegt, wenn du links oder rechts hältst",
-    "mnu-controls-sdf": "Soft drop factor legt in Zellen/s fest, wie schnell das Teil fällt, wenn du einen Soft drop ausführst"
+    "mnu-controls-das": "Wartezeit bis zur automatischen Bewegung, wenn du links oder rechts gedrückt hältst.",
+    "mnu-controls-arr": "Zeit zwischen Seitwärtsschritten. Bei 0 gleitet der Block sofort bis zum Rand.",
+    "mnu-controls-sdf": "So viele Zellen fällt der Block bei „Weiches Fallen“ pro Sekunde."
   },
   "debug": {
     "rotationNotPossible": "Rotation nicht möglich"
@@ -59,11 +65,15 @@
   "controls": {
     "moveLeft": "Nach links bewegen",
     "moveRight": "Nach rechts bewegen",
+    "moveUp": "Nach oben (Pausenmenü)",
+    "moveDown": "Nach unten (Pausenmenü)",
     "softDrop": "Weiches Fallen",
     "hardDrop": "Schnelles Fallen",
-    "rotateClockwise": "Block im Uhrzeigersinn drehen",
-    "rotateCounterClockwise": "Block gegen den Uhrzeigersinn drehen",
+    "rotateClockwise": "Im Uhrzeigersinn drehen",
+    "rotateCounterClockwise": "Gegen den Uhrzeigersinn drehen",
+    "rotate180": "Um 180° drehen (inaktiv)",
     "hold": "Block halten",
+    "holdAlternative": "Block halten (alternativ)",
     "pause": "Spiel pausieren",
     "restartRound": "Runde neu starten",
     "back": "Zurück"

@@ -35,7 +35,7 @@ import {
 } from "../game";
 import * as Decorators from "../ui/decorators/index";
 import { AudioBus } from "../services/AudioBus";
-import { InputSettings, type InputBindings } from "../services/InputSettings";
+import { InputSettings } from "../services/InputSettings";
 import { SettingsEvents } from "../services/SettingsEvents";
 import { SkinSettings } from "../services/SkinSettings";
 import { SpawnSettings, SpawnSystem } from "../services/SpawnSettings";
@@ -82,8 +82,6 @@ export class GameScene extends Phaser.Scene {
   };
   private static readonly PAUSE_OVERLAY_DEPTH = 9999;
   private static readonly MAX_ARR_STEPS_PER_UPDATE = 20;
-
-  private inputBindings!: InputBindings;
 
   private net!: GridfallNetClient;
   private currentTetrimino!: Phaser.GameObjects.Group;
@@ -631,6 +629,9 @@ export class GameScene extends Phaser.Scene {
     arg2: this,
   ) {
     console.log("Shutting down game scene: ", SHUTDOWN);
+    if (this.onInputChanged) {
+      this.game.events.off(SettingsEvents.InputChanged, this.onInputChanged);
+    }
     this.music?.stop();
     this.music?.destroy();
     this.timer?.stop();
@@ -813,42 +814,19 @@ export class GameScene extends Phaser.Scene {
     );
   }
 
-  private initializeKeyBinding(keyCode: number) {
-    return this.input.keyboard!.addKey(keyCode);
-  }
-
   private setUpKeyboardControls() {
     if (!this.input?.keyboard) return;
 
-    // Load input bindings from settings
-    InputSettings.init(this.game);
-    InputSettings.load();
-    this.inputBindings = InputSettings.InputBinding;
-
-    this.keys = {
-      moveLeft: this.initializeKeyBinding(this.inputBindings.moveLeft),
-      moveRight: this.initializeKeyBinding(this.inputBindings.moveRight),
-      moveDown: this.initializeKeyBinding(this.inputBindings.moveDown),
-      moveUp: this.initializeKeyBinding(this.inputBindings.moveUp),
-      hardDrop: this.initializeKeyBinding(this.inputBindings.hardDrop),
-      softDrop: this.initializeKeyBinding(this.inputBindings.softDrop),
-      rotateCCW: this.initializeKeyBinding(this.inputBindings.rotateCCW),
-      rotateCW: this.initializeKeyBinding(this.inputBindings.rotateCW),
-      rotate180: this.initializeKeyBinding(this.inputBindings.rotate180),
-      hold: this.initializeKeyBinding(this.inputBindings.hold),
-      holdAlternative: this.initializeKeyBinding(
-        this.inputBindings.holdAlternative,
-      ),
-      pause: this.initializeKeyBinding(this.inputBindings.pause),
-      resetRound: this.initializeKeyBinding(this.inputBindings.resetRound),
-    };
+    this.keys = this.input.keyboard.addKeys(
+      InputSettings.InputBinding,
+    ) as InputActions;
 
     // TODO: At a later point setup multiplayer keybinds
     this.input.keyboard?.on("keydown-Q", () => {
       this.net?.ready();
     });
 
-    this.input.keyboard.on("keydown-P", () => {
+    this.keys.pause.on("down", () => {
       if (!this.isPaused || !this.countdown.Paused) {
         this.pauseGame();
       } else {
@@ -856,14 +834,14 @@ export class GameScene extends Phaser.Scene {
       }
     });
 
-    this.input.keyboard.on("keydown-UP", () => {
+    this.keys.moveUp.on("down", () => {
       if (this.isPaused) {
         this.pauseIndex = Math.abs(this.pauseIndex - 1) % 2;
         this.updatePauseHighlight();
       }
     });
 
-    this.input.keyboard.on("keydown-DOWN", () => {
+    this.keys.moveDown.on("down", () => {
       if (this.isPaused) {
         this.pauseIndex = (this.pauseIndex + 1) % 2;
         this.updatePauseHighlight();
@@ -930,7 +908,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private handleSoftDrop(delta: number): void {
-    if (this.keys.moveDown.isDown && this.phase === RoundPhase.Running) {
+    if (this.keys.softDrop.isDown && this.phase === RoundPhase.Running) {
       // Soft Drop: Instant fall with SDF speed
       const cellsToFall = this.SDF * (delta / 1000);
       let remainingFall = cellsToFall;
@@ -969,7 +947,7 @@ export class GameScene extends Phaser.Scene {
     if (this.phase !== RoundPhase.Running) return;
 
     // Soft drop takes precedence over gravity
-    if (this.keys.moveDown.isDown) return;
+    if (this.keys.softDrop.isDown) return;
 
     const dt = delta / 1000;
     const effectiveFallSpeed = this.fallSpeed; // rows (cells) per second

@@ -17,6 +17,25 @@ type InputBindings = {
   resetRound: number;
 };
 
+export type InputAction = keyof InputBindings;
+
+// The pause menu can reuse play keys (Down is also the default soft drop).
+// Pause and restart are active in both contexts. Half turns are not in play yet.
+function conflictsWith(action: InputAction, other: InputAction) {
+  if (action === other || action === "rotate180" || other === "rotate180")
+    return false;
+  if (
+    action === "pause" ||
+    action === "resetRound" ||
+    other === "pause" ||
+    other === "resetRound"
+  )
+    return true;
+  const inPauseMenu = (key: InputAction) =>
+    key === "moveUp" || key === "moveDown";
+  return inPauseMenu(action) === inPauseMenu(other);
+}
+
 type InputData = {
   dasMs: number; // Delayed Auto Shift
   arrMs: number; // Auto Repeat Rate (ms per Step; 0 = instant)
@@ -67,7 +86,13 @@ class InputSettingsStore {
   public load() {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) this.data = { ...this.data, ...(JSON.parse(raw) as InputData) };
+      if (!raw) return;
+      const saved = JSON.parse(raw) as Partial<InputData>;
+      this.data = {
+        ...this.data,
+        ...saved,
+        inputs: { ...InputSettingsStore.DEFAULTS.inputs, ...saved.inputs },
+      };
     } catch {}
   }
 
@@ -99,6 +124,19 @@ class InputSettingsStore {
     this.save();
   }
 
+  /** Returns the conflicting action without changing either binding. */
+  public bindKey(
+    action: InputAction,
+    keyCode: number,
+  ): InputAction | undefined {
+    const bindings = this.InputBinding;
+    const conflict = (Object.keys(bindings) as InputAction[]).find(
+      (other) => bindings[other] === keyCode && conflictsWith(action, other),
+    );
+    if (conflict) return conflict;
+    this.InputBinding = { ...bindings, [action]: keyCode };
+  }
+
   setDAS(v: number) {
     this.data.dasMs = Phaser.Math.Clamp(Math.round(v), 0, 250);
     this.save();
@@ -114,8 +152,14 @@ class InputSettingsStore {
     this.save();
   }
 
-  public resetToDefaults() {
-    this.data = { ...InputSettingsStore.DEFAULTS };
+  public resetToDefaults(section: "bindings" | "handling" | "all" = "all") {
+    const defaults = InputSettingsStore.DEFAULTS;
+    this.data = {
+      ...(section === "bindings" ? this.data : defaults),
+      inputs: {
+        ...(section === "handling" ? this.data.inputs : defaults.inputs),
+      },
+    };
     this.save();
   }
 }
