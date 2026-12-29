@@ -1,0 +1,196 @@
+import { EventEmitter } from "node:events";
+import { afterAll, expect, it, vi } from "vitest";
+import { GameMode, Rotation } from "../game";
+import { SHAPES } from "../shapes";
+import { TspinCallout } from "../ui/callouts/TspinCallout";
+import { GameScene } from "./game-scene";
+
+// Keep the real board, line detection and scoring without starting the renderer.
+vi.mock("phaser", () => {
+  const phaser = {
+    Scene: class {},
+    GameObjects: { Container: class {} },
+    Input: { Keyboard: { KeyCodes: {} } },
+  };
+  vi.stubGlobal("Phaser", phaser);
+  return { default: phaser };
+});
+vi.mock("../services/AudioBus", () => ({ AudioBus: { PlaySfx: vi.fn() } }));
+afterAll(() => vi.unstubAllGlobals());
+
+function createScene(gameMode: GameMode) {
+  const scene = new GameScene();
+  scene.init({ gameMode });
+  Object.assign(scene, {
+    currentTetrimino: { clear: vi.fn() },
+    particleManager: { emitParticleAt: vi.fn() },
+    comboText: { setText: vi.fn() },
+    createPieceBlocks: vi.fn(),
+    updatePiecePosition: vi.fn(),
+    updateGhost: vi.fn(),
+    drawLockedBlocks: vi.fn(),
+    playClearSfx: vi.fn(),
+    spawnPiece: vi.fn(),
+  });
+  return scene;
+}
+
+function addTspinCallout(scene: GameScene) {
+  // Run Phaser's tween logic in fixed time steps without a canvas or real clock.
+  const TweenManager: typeof Phaser.Tweens.TweenManager = require("phaser/src/tweens/TweenManager");
+  Object.assign(scene, { sys: { events: new EventEmitter() } });
+  const tweens = new TweenManager(scene);
+  scene.tweens = tweens;
+  tweens.getDelta = () => 10;
+
+  const image = {
+    alpha: 1,
+    visible: true,
+    texture: "",
+    setDepth: vi.fn().mockReturnThis(),
+    setScale: vi.fn().mockReturnThis(),
+    setTexture(key: string) {
+      this.texture = key;
+      return this;
+    },
+    setVisible(visible: boolean) {
+      this.visible = visible;
+      return this;
+    },
+    setAlpha(alpha: number) {
+      this.alpha = alpha;
+      return this;
+    },
+  };
+  const callout = new TspinCallout(
+    scene,
+    image as unknown as Phaser.GameObjects.Image,
+  );
+  scene["tspinCallout"] = callout;
+
+  function advance(ms: number) {
+    for (let elapsed = 0; elapsed < ms; elapsed += 10) tweens.step();
+  }
+  return {
+    image,
+    callout,
+    advance,
+    activeTweens: () => tweens.getTweensOf(image),
+  };
+}
+
+it.each([
+  { gameMode: GameMode.ASCENT, perfectClear: false, firstScore: 800 },
+  { gameMode: GameMode.INFINITY, perfectClear: true, firstScore: 2800 },
+])(
+  "uses the old level for a Quad crossing 10 lines (Perfect Clear: $perfectClear)",
+  ({ gameMode, perfectClear, firstScore }) => {
+    const scene = createScene(gameMode);
+    Object.assign(scene, {
+      linesCleared: 9,
+      currentTetriminoType: "I",
+      currentShape: SHAPES.I[Rotation.RIGHT],
+      currentPosition: { x: 7, y: 16 },
+    });
+
+    const grid = scene["grid"];
+    if (!perfectClear) grid[15][0] = "J";
+    for (const row of grid.slice(-4)) row.fill("J", 0, 9);
+    scene["lockTetrimino"]();
+    expect(scene["scoreState"]).toMatchObject({ score: firstScore, level: 2 });
+
+    // The following back-to-back Perfect Clear and combo use the new level.
+    for (const row of grid.slice(-4)) row.fill("J", 0, 9);
+    scene["lockTetrimino"]();
+    expect(scene["scoreState"].score).toBe(firstScore + (1200 + 3200 + 50) * 2);
+  },
+);
+
+it("scores and announces a DT Cannon as a T-Spin Double then a T-Spin Triple", () => {
+  const scene = createScene(GameMode.INFINITY);
+  const { image, advance, activeTweens } = addTspinCallout(scene);
+
+  // The Double removes the two rows above the Triple slot.
+  const rows = [
+    "....##....",
+    ".#..#.....",
+    "#...######",
+    "##.#######",
+    "#####.####",
+    "#####..###",
+    "#####.####",
+  ];
+  scene["grid"].slice(-rows.length).forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (rows[y][x] === "#") row[x] = "J";
+    }
+  });
+
+  function placeT(rotation: Rotation, x: number, y: number) {
+    scene["currentTetriminoType"] = "T";
+    scene["currentShape"] = SHAPES.T[rotation];
+    scene["currentRotationIndex"] = rotation;
+    scene["currentPosition"] = { x, y };
+    scene["lastMoveWasRotation"] = false;
+  }
+
+  placeT(Rotation.RIGHT, 1, 14);
+  expect(scene["rotatePiece"]("right")).toBe(true);
+  scene["hardDrop"]();
+  expect(scene["linesCleared"]).toBe(2);
+  expect(scene["scoreState"].score).toBe(1200);
+  advance(1000);
+  expect(image).toMatchObject({
+    texture: "tspin_double",
+    visible: true,
+    alpha: 1,
+  });
+  const [doubleTween] = activeTweens();
+
+  // Slide under the overhang and kick down two rows into the remaining slot.
+  placeT(Rotation.SPAWN, 6, 15);
+  expect(scene["moveTetrimino"](-1)).toBe(true);
+  expect(scene["rotatePiece"]("right")).toBe(true);
+  expect(scene["currentPosition"]).toEqual({ x: 4, y: 17 });
+  scene["hardDrop"]();
+  expect(scene["linesCleared"]).toBe(5);
+  expect(scene["scoreState"].score).toBe(1200 + 1600 * 1.5 + 50);
+  expect(doubleTween.isDestroyed()).toBe(true);
+  expect(activeTweens()).toHaveLength(1);
+  expect(image).toMatchObject({
+    texture: "tspin_triple",
+    visible: true,
+    alpha: 0,
+  });
+
+  // The old Double would finish now. Its callback must not hide the Triple.
+  advance(1200);
+  expect(image).toMatchObject({
+    texture: "tspin_triple",
+    visible: true,
+    alpha: 1,
+  });
+  advance(1000);
+  expect(image).toMatchObject({ visible: false, alpha: 0 });
+  expect(activeTweens()).toHaveLength(0);
+});
+
+it("restarts the same T-Spin graphic and can cancel it mid-animation", () => {
+  const { image, callout, advance, activeTweens } = addTspinCallout(
+    createScene(GameMode.ASCENT),
+  );
+  callout.show(1);
+  advance(400);
+  expect(image.alpha).toBeGreaterThan(0);
+  callout.show(1);
+  expect(activeTweens()).toHaveLength(1);
+  expect(image).toMatchObject({
+    texture: "tspin_single",
+    visible: true,
+    alpha: 0,
+  });
+  advance(400);
+  callout.hide();
+  expect(activeTweens()).toHaveLength(0);
+  expect(image).toMatchObject({ visible: false, alpha: 0 });
+});

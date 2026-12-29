@@ -1,50 +1,36 @@
-import { GameScene } from "../../scenes/game-scene";
 import { ClearCallout } from "./ClearCallout";
 
-/*
- *  Visual representation of a T-Spin.
- */
+const textures = ["tspin_single", "tspin_double", "tspin_triple"] as const;
+
 export class TspinCallout extends ClearCallout {
   constructor(
     scene: Phaser.Scene,
-    private singleImage: Phaser.GameObjects.Image,
-    private doubleImage: Phaser.GameObjects.Image,
-    private tripleImage: Phaser.GameObjects.Image
+    private readonly image: Phaser.GameObjects.Image,
   ) {
     super(scene);
+    this.image.setDepth(1000).setScale(0.33).setAlpha(0).setVisible(false);
   }
 
   protected override init(): void {}
 
-  public override show(cleared: number) {
-    let target;
+  public hide(): void {
+    this.scene.tweens.killTweensOf(this.image);
+    this.image.setAlpha(0).setVisible(false);
+  }
 
-    switch (cleared) {
-      case 1:
-        target = this.singleImage;
-        break;
-      case 2:
-        target = this.doubleImage;
-        break;
-      case 3:
-        target = this.tripleImage;
-        break;
-      default:
-        break;
-    }
+  public override show(cleared: number): void {
+    const texture = textures[cleared - 1];
+    if (!texture) return;
 
-    if (!target) {
-      console.warn("Could not show T-Spin callout! No valid target image.");
-      return;
-    }
-
-    target.setVisible(true).setDepth(1000).setScale(0.33);
+    this.hide();
+    this.image.setTexture(texture).setVisible(true);
     this.scene.tweens.add({
-      targets: target,
-      alpha: { from: 0, to: 1 },
+      targets: this.image,
+      alpha: 1,
       duration: 800,
       hold: 500,
       yoyo: true,
+      onComplete: () => this.image.setVisible(false),
     });
   }
 }
