@@ -46,6 +46,38 @@ describe("guideline scoring", () => {
     expect(res.next.backToBack).toBe(false);
   });
 
+  it.each([
+    { linesCleared: 0, base: 0, bonus: 0 },
+    { linesCleared: 1, base: 100, bonus: 800 },
+    { linesCleared: 2, base: 300, bonus: 1200 },
+    { linesCleared: 3, base: 500, bonus: 1800 },
+    { linesCleared: 4, base: 800, bonus: 2000 },
+  ] as const)(
+    "scores the Perfect Clear bonus for $linesCleared lines at level 2",
+    ({ linesCleared, base, bonus }) => {
+      const res = applyGuidelineClearScore({
+        state: { score: 0, level: 2, combo: -1, backToBack: false },
+        linesCleared,
+        spin: { kind: "NONE" },
+        perfectClear: true,
+      });
+      expect(res.gained).toBe((base + bonus) * 2);
+    },
+  );
+
+  it("applies the B2B multiplier only to the base of a Perfect Clear Quad", () => {
+    const res = applyGuidelineClearScore({
+      state: { score: 500, level: 3, combo: 1, backToBack: true },
+      linesCleared: 4,
+      spin: { kind: "NONE" },
+      perfectClear: true,
+    });
+    expect(res.b2bApplied).toBe(true);
+    expect(res.next.combo).toBe(2);
+    expect(res.gained).toBe((800 * 1.5 + 50 * 2 + 3200) * 3);
+    expect(res.next.score).toBe(500 + res.gained);
+  });
+
   it("soft drop gives +1 per cell (no level multiplier)", () => {
     const s = { score: 0, level: 10, combo: -1, backToBack: false };
     expect(applyDropPoints(s, "SOFT", 5).next.score).toBe(5);

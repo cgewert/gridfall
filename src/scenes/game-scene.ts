@@ -1471,15 +1471,7 @@ export class GameScene extends Phaser.Scene {
     const { cleared, perfectClear } = this.checkAndClearLines();
     this.drawLockedBlocks();
 
-    // Set texts for line count / level
-    if (cleared > 0) {
-      this.linesCleared += cleared;
-      this.linesCountdown?.applyLineClears(cleared);
-      this.linesText?.setText(`${t("labels.lines")}: ${this.linesCleared}`);
-      this.checkLevelUp();
-    }
-
-    // Apply scores
+    // Score the clear and its bonuses at the level where the piece locked.
     const result = applyGuidelineClearScore({
       state: this.scoreState,
       linesCleared: Math.min(4, Math.max(0, cleared)) as 0 | 1 | 2 | 3 | 4,
@@ -1487,6 +1479,13 @@ export class GameScene extends Phaser.Scene {
       perfectClear,
     });
     this.scoreState = result.next;
+
+    if (cleared > 0) {
+      this.linesCleared += cleared;
+      this.linesCountdown?.applyLineClears(cleared);
+      this.linesText?.setText(`${t("labels.lines")}: ${this.linesCleared}`);
+      this.checkLevelUp();
+    }
 
     this.scoreText?.setText(`${t("labels.score")}: ${this.scoreState.score}`);
     if (this.scoreState.combo >= 1) {
