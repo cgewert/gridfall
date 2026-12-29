@@ -138,9 +138,6 @@ export class GameScene extends Phaser.Scene {
   // Images
   private pcImage!: Phaser.GameObjects.Image;
   private quadImage!: Phaser.GameObjects.Image;
-  private singleImage!: Phaser.GameObjects.Image;
-  private doubleImage!: Phaser.GameObjects.Image;
-  private tripleImage!: Phaser.GameObjects.Image;
 
   // Sounds
   private comboSound!: Phaser.Sound.BaseSound;
@@ -204,7 +201,7 @@ export class GameScene extends Phaser.Scene {
 
   // We use 5 callouts for different clear types
   private quadCallout!: ClearCallout;
-  private tspinCallout!: ClearCallout;
+  private tspinCallout!: TspinCallout;
   private pcCallout!: ClearCallout;
   private b2bCallout!: ClearCallout;
   private comboText!: Phaser.GameObjects.Text;
@@ -348,9 +345,7 @@ export class GameScene extends Phaser.Scene {
     //   })
     //   .catch((e) => console.error("WS connect failed", e));
     addSceneBackground(this);
-    this.singleImage = this.add.image(0, 0, "tspin_single").setVisible(false);
-    this.doubleImage = this.add.image(0, 0, "tspin_double").setVisible(false);
-    this.tripleImage = this.add.image(0, 0, "tspin_triple").setVisible(false);
+    const tspinImage = this.add.image(0, 0, "tspin_single");
     this.pcImage = this.add
       .image(this.scale.width / 2, this.scale.height / 2, "pc_image")
       .setVisible(false);
@@ -360,12 +355,7 @@ export class GameScene extends Phaser.Scene {
 
     this.quadCallout = new QuadCallout(this, this.quadImage);
     this.b2bCallout = new B2BCallout(this);
-    this.tspinCallout = new TspinCallout(
-      this,
-      this.singleImage,
-      this.doubleImage,
-      this.tripleImage,
-    );
+    this.tspinCallout = new TspinCallout(this, tspinImage);
     this.pcCallout = new PcCallout(this, this.pcImage);
     this.backgroundVideo = this.add.video(0, 0, "bubbles");
     const scaleX = this.scale.width / this.backgroundVideo.width;
@@ -545,26 +535,9 @@ export class GameScene extends Phaser.Scene {
       },
     });
 
-    this.singleImage.setPosition(
+    tspinImage.setPosition(
       this.gridOffsetX - 150,
-      this.gridOffsetY +
-        GameScene.totalGridHeight -
-        this.singleImage.height / 2 -
-        100,
-    );
-    this.doubleImage.setPosition(
-      this.gridOffsetX - 150,
-      this.gridOffsetY +
-        GameScene.totalGridHeight -
-        this.doubleImage.height / 2 -
-        100,
-    );
-    this.tripleImage.setPosition(
-      this.gridOffsetX - 150,
-      this.gridOffsetY +
-        GameScene.totalGridHeight -
-        this.tripleImage.height / 2 -
-        100,
+      this.gridOffsetY + GameScene.totalGridHeight - tspinImage.height / 2 - 100,
     );
   }
 
@@ -1797,6 +1770,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private resetRound() {
+    this.tspinCallout.hide();
     this.scoreState = { score: 0, level: 1, combo: -1, backToBack: false };
     this.scoreText?.setText(`${t("labels.score")}: ${this.scoreState.score}`);
     this.grid = [];
