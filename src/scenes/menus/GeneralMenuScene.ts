@@ -1,7 +1,10 @@
 // src/scenes/menus/GeneralMenuScene.ts
 import { BaseMenuScene } from "../../ui/menu/BaseMenu";
+import { NeonBloom } from "../../effects/NeonBloom";
+import { NeonPulse } from "../../effects/NeonPulse";
 import { LanguageSettings, LOCALE_NAME } from "../../services/LanguageSettings";
 import { SpawnSettings } from "../../services/SpawnSettings";
+import { VideoSettings } from "../../services/VideoSettings";
 import { SPAWN_LABEL } from "../../spawn";
 import { t } from "i18next";
 import { SkinId, SkinSettings } from "../../services/SkinSettings";
@@ -13,7 +16,10 @@ export class GeneralMenuScene extends BaseMenuScene {
 
   private textLanguage!: Phaser.GameObjects.Text;
   private preview!: Phaser.GameObjects.Container;
-  private previewBox!: Phaser.GameObjects.Rectangle;
+  private neonPreview?: {
+    lights: Phaser.GameObjects.Container;
+    pulse: NeonPulse;
+  };
 
   private entries: {
     label: Phaser.GameObjects.Text;
@@ -30,8 +36,8 @@ export class GeneralMenuScene extends BaseMenuScene {
   // keyboard handler-refs
   private onUp!: () => void;
   private onDown!: () => void;
-  private onLeft!: () => void;
-  private onRight!: () => void;
+  private onLeft!: (event: KeyboardEvent) => void;
+  private onRight!: (event: KeyboardEvent) => void;
   private onEsc!: () => void;
 
   public constructor() {
@@ -41,28 +47,40 @@ export class GeneralMenuScene extends BaseMenuScene {
   public create(data: { parentKey?: string } = {}): void {
     super.create(data);
 
-    this.addLanguageRow(0, -20);
-    this.addSkinRow(1, 60);
-    this.addSpawnRow(2, 140, 560);
+    this.addLanguageRow(0, -72);
+    this.addSkinRow(1, -4);
+    this.addSettingRow(64, "Spawn System", SPAWN_LABEL[SpawnSettings.get()]);
+    const video = this.addSettingRow(
+      132,
+      t("labels.settings.videoBackground"),
+      this.videoLabel(),
+    );
+    video.setInteractive({ useHandCursor: true }).on("pointerdown", () => {
+      this.setActiveIndex(3);
+      this.toggleVideo();
+    });
     this.setActiveIndex(0);
 
     // Keyboard
     const k = this.input.keyboard!;
     this.onUp = () => this.setActiveIndex(this.activeIndex - 1);
     this.onDown = () => this.setActiveIndex(this.activeIndex + 1);
-    this.onLeft = () => this.onChange(-1);
-    this.onRight = () => this.onChange(+1);
+    this.onLeft = (event) => this.onChange(-1, event);
+    this.onRight = (event) => this.onChange(+1, event);
     this.onEsc = () => this.close();
 
     k.on("keydown-UP", this.onUp);
     k.on("keydown-DOWN", this.onDown);
     k.on("keydown-LEFT", this.onLeft);
     k.on("keydown-RIGHT", this.onRight);
+    k.on("keydown-ENTER", this.toggleVideo, this);
+    k.on("keydown-SPACE", this.toggleVideo, this);
 
     // TODO: Gamepad input will be supported later
     // this.input.gamepad?.on("down", this.onPadDown, this);
 
-    this.buildPreviewArea(this.modal.width / 2, this.modal.height / 2);
+    this.preview = this.add.container(0, this.entries[1].cy);
+    this.modal.add(this.preview);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
 
@@ -106,45 +124,42 @@ export class GeneralMenuScene extends BaseMenuScene {
     this.entries.push({ label: this.textLanguage, value, bg, cx, cy: y, w, h });
   }
 
-  /**
-   * Add spawn system selection row
-   * @param idx: Entry index
-   * @param y: Y position inside modal container
-   * @param w: Width of the row
-   */
-  private addSpawnRow(idx: number, y: number, w: number) {
+  private addSettingRow(y: number, labelText: string, valueText: string) {
     const cx = 0,
+      w = 560,
       h = 48;
     const bg = this.add
       .rectangle(cx, y, w, h, 0xffffff, 0.06)
       .setOrigin(0.5)
       .setStrokeStyle(1, 0x00ffff, 0.6);
     const label = this.add
-      .text(cx - w / 2 + 14, y, "Spawn System", {
+      .text(cx - w / 2 + 14, y, labelText, {
         fontFamily: "Orbitron, sans-serif",
         fontSize: "22px",
         color: "#9ad",
       })
       .setOrigin(0, 0.5);
     const value = this.add
-      .text(cx + w / 2 - 14, y, SPAWN_LABEL[SpawnSettings.get()], {
+      .text(cx + w / 2 - 14, y, valueText, {
         fontFamily: "Orbitron, sans-serif",
         fontSize: "22px",
         color: "#cfefff",
       })
       .setOrigin(1, 0.5);
 
-    // Currently only keyboard input is supported for this menu
-
-    // bg.setInteractive({ useHandCursor: true });
-    // bg.on("pointerdown", (p: Phaser.Input.Pointer) => {
-    //   this.setActiveIndex(idx);
-    //   if (p.x < this.cameras.main.centerX) this.prevSpawn();
-    //   else this.nextSpawn();
-    // });
-
     this.modal.add([bg, label, value]);
     this.entries.push({ label, value, bg, cx, cy: y, w, h });
+    return bg;
+  }
+
+  private videoLabel() {
+    return t(VideoSettings.get() ? "labels.settings.on" : "labels.settings.off");
+  }
+
+  private toggleVideo(event?: KeyboardEvent) {
+    if (this.activeIndex !== 3 || event?.repeat) return;
+    VideoSettings.set(!VideoSettings.get());
+    this.entries[3].value.setText(this.videoLabel());
   }
 
   private setActiveIndex(i: number) {
@@ -159,8 +174,7 @@ export class GeneralMenuScene extends BaseMenuScene {
     });
   }
 
-  private onChange(dir: -1 | 1) {
-    // index 0 = Language; 1 = Skin; 2 = Spawn System
+  private onChange(dir: -1 | 1, event: KeyboardEvent) {
     if (this.activeIndex === 0) this.changeLanguage(dir);
     else if (this.activeIndex === 1) {
       if (dir < 0) this.prevSkin();
@@ -168,6 +182,8 @@ export class GeneralMenuScene extends BaseMenuScene {
     } else if (this.activeIndex === 2) {
       if (dir < -1) this.prevSpawnSystem();
       else this.nextSpawnSystem();
+    } else {
+      this.toggleVideo(event);
     }
   }
 
@@ -216,6 +232,8 @@ export class GeneralMenuScene extends BaseMenuScene {
       ease: "Quad.easeOut",
     });
     this.textLanguage.setText(t("labels.settings.language"));
+    this.entries[3].label.setText(t("labels.settings.videoBackground"));
+    this.entries[3].value.setText(this.videoLabel());
   }
 
   //   private onPadDown(_pad: any, btn: any, val: number) {
@@ -229,6 +247,7 @@ export class GeneralMenuScene extends BaseMenuScene {
   //   }
 
   private onShutdown() {
+    this.stopNeonPreview();
     const k = this.input.keyboard!;
     k.off("keydown-UP", this.onUp);
     k.off("keydown-W", this.onUp);
@@ -237,6 +256,8 @@ export class GeneralMenuScene extends BaseMenuScene {
     k.off("keydown-LEFT", this.onLeft);
     k.off("keydown-A", this.onLeft);
     k.off("keydown-RIGHT", this.onRight);
+    k.off("keydown-ENTER", this.toggleVideo, this);
+    k.off("keydown-SPACE", this.toggleVideo, this);
     k.off("keydown-D", this.onRight);
     k.off("keydown-ESC", this.onEsc);
     // this.input.gamepad?.off("down", this.onPadDown, this);
@@ -260,13 +281,6 @@ export class GeneralMenuScene extends BaseMenuScene {
     const e = this.entries[1];
     e.value.setText(this.getSkinLabel(SkinSettings.get()));
     this.refreshPreview();
-  }
-
-  private buildPreviewArea(rightX: number, topOffset: number) {
-    const currentSkin = SKIN_LABEL[SkinSettings.get()];
-    this.preview = this.add.container(rightX, topOffset);
-
-    this.modal.add(this.preview);
   }
 
   private addSkinRow(idx: number, y: number) {
@@ -307,45 +321,45 @@ export class GeneralMenuScene extends BaseMenuScene {
     return SKIN_LABEL[id];
   }
 
+  public update(_time: number, delta: number) {
+    if (!this.neonPreview) return;
+    const { lights, pulse } = this.neonPreview;
+    lights.setAlpha(NeonBloom.intensity(pulse.update(delta)));
+  }
+
+  private stopNeonPreview() {
+    this.neonPreview?.pulse.destroy();
+    this.neonPreview = undefined;
+  }
+
   private refreshPreview() {
-    this.preview.iterate((child: any) => {
-      if (child !== this.previewBox) child.destroy();
-    });
+    this.stopNeonPreview();
+    this.preview.removeAll(true);
 
     const skin = SkinSettings.get();
-
-    const pieces: (keyof typeof SHAPE_TO_BLOCKSKIN_FRAME)[] = [
-      "I",
-      "O",
-      "T",
-      "S",
-      "Z",
-      "J",
-      "L",
-    ];
-    const frames = pieces.map((p) => SHAPE_TO_BLOCKSKIN_FRAME[p]);
-
-    const startX = -50,
-      startY = 46;
+    const pieces = ["I", "O", "T", "S", "Z", "J", "L"];
     const cell = 32;
-    let col = 0,
-      row = 0;
-
-    // TODO: render actual shapes instead of single blocks
-    // Example for T piece at (x,y): place four images (0,1 / 1,1 / 2,1 / 1,0) with tighter cell spacing.
-    frames.forEach((frame, i) => {
-      const img = this.add
-        .image(startX + col * cell, startY + row * cell, skin, frame)
+    const lights = skin === "neon" ? this.add.container() : undefined;
+    pieces.forEach((piece, i) => {
+      const frame = SHAPE_TO_BLOCKSKIN_FRAME[piece];
+      const x = (i - pieces.length / 2) * cell;
+      const tile = (key: string) => this.add
+        .image(x, -cell / 2, key, frame)
         .setOrigin(0, 0)
-        .setDisplaySize(32, 32);
-      this.preview.add(img);
-
-      col++;
-      if (col >= 7) {
-        col = 0;
-        row++;
-      }
+        .setDisplaySize(cell, cell);
+      this.preview.add(tile(skin));
+      lights?.add(tile(NeonBloom.texture).setBlendMode(Phaser.BlendModes.ADD));
     });
+
+    if (lights) {
+      NeonBloom.enable(lights);
+      lights.setAlpha(NeonBloom.intensity(0));
+      this.preview.add(lights);
+      this.neonPreview = {
+        lights,
+        pulse: new NeonPulse(this.sound.get("menuLoop")),
+      };
+    }
   }
 
   protected onEntranceCompleted(): void {}

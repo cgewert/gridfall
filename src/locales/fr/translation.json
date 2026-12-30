@@ -29,7 +29,10 @@
     "sliderMusicVolume": "Volume de la musique",
     "sliderSfxVolume": "Volume des effets sonores",
     "settings": {
-      "language": "Langue"
+      "language": "Langue",
+      "videoBackground": "Vidéo d’arrière-plan",
+      "on": "Activée",
+      "off": "Désactivée"
     }
   },
   "hints": {

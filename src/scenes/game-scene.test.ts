@@ -1,9 +1,11 @@
 import { EventEmitter } from "node:events";
 import { afterAll, expect, it, vi } from "vitest";
 import { GameMode, Rotation } from "../game";
-import { SHAPES } from "../shapes";
+import { SHAPE_TO_BLOCKSKIN_FRAME, SHAPES } from "../shapes";
+import { VideoSettings } from "../services/VideoSettings";
 import { TspinCallout } from "../ui/callouts/TspinCallout";
 import { GameScene } from "./game-scene";
+import { MainMenuScene } from "./main-menu-scene";
 
 // Keep the real board, line detection and scoring without starting the renderer.
 vi.mock("phaser", () => {
@@ -13,7 +15,7 @@ vi.mock("phaser", () => {
     Input: { Keyboard: { KeyCodes: {} } },
   };
   vi.stubGlobal("Phaser", phaser);
-  return { default: phaser };
+  return { default: phaser, Scene: phaser.Scene };
 });
 vi.mock("../services/AudioBus", () => ({ AudioBus: { PlaySfx: vi.fn() } }));
 afterAll(() => vi.unstubAllGlobals());
@@ -34,6 +36,57 @@ function createScene(gameMode: GameMode) {
   });
   return scene;
 }
+
+it("keeps all four lock cells and the original row positions for a neon Quad", () => {
+  const scene = createScene(GameMode.INFINITY);
+  const flash = vi.fn();
+  Object.assign(scene, {
+    neon: { flash },
+    currentTetriminoType: "I",
+    currentShape: SHAPES.I[Rotation.RIGHT],
+    currentPosition: { x: 7, y: 16 },
+  });
+  for (const row of scene["grid"].slice(-4)) row.fill("J", 0, 9);
+  scene["lockTetrimino"]();
+
+  expect(flash).toHaveBeenCalledTimes(44);
+  for (let y = 16; y < 20; y++) {
+    expect(flash).toHaveBeenCalledWith(9, y, SHAPE_TO_BLOCKSKIN_FRAME.I, "lock");
+    expect(flash).toHaveBeenCalledWith(0, y, SHAPE_TO_BLOCKSKIN_FRAME.J, "clear");
+    expect(flash).toHaveBeenCalledWith(9, y, SHAPE_TO_BLOCKSKIN_FRAME.I, "clear");
+  }
+});
+
+it("loads both neon sheets before the skin selector or game can open", () => {
+  const menu = new MainMenuScene();
+  const load = { audio: vi.fn(), spritesheet: vi.fn() };
+  Object.assign(menu, { load });
+  menu.preload();
+  for (const key of ["neon", "neon-outline"]) {
+    expect(load.spritesheet).toHaveBeenCalledWith(
+      key,
+      `assets/gfx/spritesheets/${key}.png`,
+      { frameWidth: 30, frameHeight: 30 },
+    );
+  }
+});
+
+it("loads the background video only if enabled", () => {
+  const scene = createScene(GameMode.ASCENT);
+  const load = { audio: vi.fn(), image: vi.fn(), video: vi.fn() };
+  Object.assign(scene, { load });
+  const video = vi.spyOn(VideoSettings, "get").mockReturnValue(false);
+  try {
+    scene.preload();
+    expect(load.video).not.toHaveBeenCalled();
+
+    video.mockReturnValue(true);
+    scene.preload();
+    expect(load.video).toHaveBeenCalledWith("bubbles", "assets/mov/bubbles.mp4");
+  } finally {
+    video.mockRestore();
+  }
+});
 
 function addTspinCallout(scene: GameScene) {
   // Run Phaser's tween logic in fixed time steps without a canvas or real clock.

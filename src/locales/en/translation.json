@@ -29,7 +29,10 @@
     "sliderMusicVolume": "Music Volume",
     "sliderSfxVolume": "SFX Volume",
     "settings": {
-      "language": "Language"
+      "language": "Language",
+      "videoBackground": "Background video",
+      "on": "On",
+      "off": "Off"
     }
   },
   "hints": {

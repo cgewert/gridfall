@@ -190,7 +190,9 @@ export class AudioMenuScene extends BaseMenuScene {
   private nudgeActive(delta: number) {
     const s = this.sliders[this.activeIndex];
     if (!s) return;
-    const next = Phaser.Math.Clamp(s.getter() + delta, 0, 1);
+    // Keep the 5% steps exact at the endpoints, especially when muting music.
+    const percent = Math.round((s.getter() + delta) * 100);
+    const next = Phaser.Math.Clamp(percent, 0, 100) / 100;
     s.setter(next);
     s.fill.width = Math.max(6, next * s.width);
     this.tweens.add({

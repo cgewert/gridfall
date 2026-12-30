@@ -29,7 +29,10 @@
     "sliderMusicVolume": "音楽の音量",
     "sliderSfxVolume": "SFXの音量",
     "settings": {
-      "language": "言語"
+      "language": "言語",
+      "videoBackground": "背景動画",
+      "on": "オン",
+      "off": "オフ"
     }
   },
   "hints": {

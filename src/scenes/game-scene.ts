@@ -25,6 +25,7 @@ import {
   DEFAULT_FONT_STYLE,
 } from "../fonts";
 import { addSceneBackground } from "../effects/effects";
+import { NeonBloom } from "../effects/NeonBloom";
 import {
   DefaultGameModeDecorators,
   GameActions,
@@ -38,6 +39,7 @@ import { AudioBus } from "../services/AudioBus";
 import { InputSettings } from "../services/InputSettings";
 import { SettingsEvents } from "../services/SettingsEvents";
 import { SkinSettings } from "../services/SkinSettings";
+import { VideoSettings } from "../services/VideoSettings";
 import { SpawnSettings, SpawnSystem } from "../services/SpawnSettings";
 import { TextBox } from "../ui/decorators/TextBox";
 import { HoldBox } from "../ui/HoldBox";
@@ -156,8 +158,8 @@ export class GameScene extends Phaser.Scene {
   private particleManager!: Phaser.GameObjects.Particles.ParticleEmitter;
   private music!: Phaser.Sound.BaseSound;
 
-  // Video
-  private backgroundVideo!: Phaser.GameObjects.Video;
+  private backgroundVideo?: Phaser.GameObjects.Video;
+  private neon?: NeonBloom;
 
   private gameOver: boolean = false;
   private static readonly previewSize = 5; // Size of the Tetrimino preview
@@ -285,8 +287,9 @@ export class GameScene extends Phaser.Scene {
     this.load.image("tspin_single", "assets/gfx/sprites/tspin-single.png");
     this.load.image("tspin_double", "assets/gfx/sprites/tspin-double.png");
     this.load.image("tspin_triple", "assets/gfx/sprites/tspin-triple.png");
-    // Loading videos
-    this.load.video("bubbles", "assets/mov/bubbles.mp4");
+    if (VideoSettings.get()) {
+      this.load.video("bubbles", "assets/mov/bubbles.mp4");
+    }
   }
 
   private createPauseOverlay(): void {
@@ -357,16 +360,17 @@ export class GameScene extends Phaser.Scene {
     this.b2bCallout = new B2BCallout(this);
     this.tspinCallout = new TspinCallout(this, tspinImage);
     this.pcCallout = new PcCallout(this, this.pcImage);
-    this.backgroundVideo = this.add.video(0, 0, "bubbles");
-    const scaleX = this.scale.width / this.backgroundVideo.width;
-    const scaleY = this.scale.height / this.backgroundVideo.height;
-    const scale = Math.max(scaleX, scaleY);
-    this.backgroundVideo.setSize(this.scale.width, this.scale.height);
-    this.backgroundVideo.setScale(scale);
-    this.backgroundVideo.play(true);
-    const videoElement = this.backgroundVideo.video;
-    if (videoElement) {
-      videoElement.playbackRate = 0.33;
+    if (VideoSettings.get()) {
+      const video = this.add.video(0, 0, "bubbles");
+      this.backgroundVideo = video;
+      const scale = Math.max(
+        this.scale.width / video.width,
+        this.scale.height / video.height,
+      );
+      video.setSize(this.scale.width, this.scale.height);
+      video.setScale(scale);
+      video.play(true);
+      if (video.video) video.video.playbackRate = 0.33;
     }
     // Load input settings and apply them
     this.applyInputSettings();
@@ -508,7 +512,16 @@ export class GameScene extends Phaser.Scene {
     this.createPauseOverlay();
     this.setUpKeyboardControls();
 
-    AudioBus.PlayMusic(this, "track1", { loop: true });
+    const track = AudioBus.PlayMusic(this, "track1", { loop: true });
+    if (this._blockSkin === BlockSkin.MINOS_NEON) {
+      this.neon = new NeonBloom(
+        this,
+        track,
+        this.gridOffsetX + this.borderThickness / 2,
+        this.gridOffsetY + this.borderThickness / 2,
+        GameScene.BLOCKSIZE,
+      );
+    }
 
     // Create a decorator list dependent from the game mode
     this.createDecorators(DefaultGameModeDecorators[this.gameMode]);
@@ -605,6 +618,9 @@ export class GameScene extends Phaser.Scene {
     if (this.onInputChanged) {
       this.game.events.off(SettingsEvents.InputChanged, this.onInputChanged);
     }
+    this.backgroundVideo = undefined;
+    this.neon?.destroy();
+    this.neon = undefined;
     this.music?.stop();
     this.music?.destroy();
     this.timer?.stop();
@@ -1425,6 +1441,12 @@ export class GameScene extends Phaser.Scene {
           const gridY = this.currentPosition.y + y;
           if (gridY >= 0 && gridY < GameScene.gridHeight) {
             this.grid[gridY][gridX] = this.currentTetriminoType;
+            this.neon?.flash(
+              gridX,
+              gridY,
+              SHAPE_TO_BLOCKSKIN_FRAME[this.currentTetriminoType],
+              "lock",
+            );
           }
         }
       });
@@ -1565,6 +1587,13 @@ export class GameScene extends Phaser.Scene {
       if (this.grid[y].every((cell) => cell !== GameScene.emptyGridValue)) {
         const offset = GameScene.BLOCKSIZE / 2;
         for (let x = 0; x < GameScene.gridWidth; x++) {
+          // Each previous removal shifted this row down by one.
+          this.neon?.flash(
+            x,
+            y - clearedLinesCount,
+            this.getOriginalSkinFrame(this.grid[y][x]),
+            "clear",
+          );
           const posX = this.gridOffsetX + x * GameScene.BLOCKSIZE + offset;
           const posY = (y + 1) * GameScene.BLOCKSIZE + offset;
           this.particleManager.emitParticleAt(posX, posY);
@@ -1699,6 +1728,13 @@ export class GameScene extends Phaser.Scene {
       this.handleLockDelay(delta);
       this.updatePiecePosition();
       this.updateLockDelayVisual();
+      this.neon?.update(
+        delta,
+        this.currentTetrimino,
+        this.lockedBlocksGroup,
+        this.previewGroup,
+        this.holdBox.HoldGroup,
+      );
     }
   }
 
@@ -1771,6 +1807,7 @@ export class GameScene extends Phaser.Scene {
 
   private resetRound() {
     this.tspinCallout.hide();
+    this.neon?.reset();
     this.scoreState = { score: 0, level: 1, combo: -1, backToBack: false };
     this.scoreText?.setText(`${t("labels.score")}: ${this.scoreState.score}`);
     this.grid = [];

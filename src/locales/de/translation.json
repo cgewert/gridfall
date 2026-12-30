@@ -29,7 +29,10 @@
     "sliderMusicVolume": "Musiklautstärke",
     "sliderSfxVolume": "SFX-Lautstärke",
     "settings": {
-      "language": "Sprache"
+      "language": "Sprache",
+      "videoBackground": "Hintergrundvideo",
+      "on": "Ein",
+      "off": "Aus"
     }
   },
   "hints": {
