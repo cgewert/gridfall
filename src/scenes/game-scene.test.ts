@@ -1,9 +1,12 @@
 import { EventEmitter } from "node:events";
 import { afterAll, expect, it, vi } from "vitest";
 import { GameMode, Rotation } from "../game";
-import { SHAPES } from "../shapes";
+import { gridZoom } from "../layout/GridZoom";
+import { SHAPE_TO_BLOCKSKIN_FRAME, SHAPES } from "../shapes";
+import { VideoSettings } from "../services/VideoSettings";
 import { TspinCallout } from "../ui/callouts/TspinCallout";
 import { GameScene } from "./game-scene";
+import { MainMenuScene } from "./main-menu-scene";
 
 // Keep the real board, line detection and scoring without starting the renderer.
 vi.mock("phaser", () => {
@@ -13,7 +16,7 @@ vi.mock("phaser", () => {
     Input: { Keyboard: { KeyCodes: {} } },
   };
   vi.stubGlobal("Phaser", phaser);
-  return { default: phaser };
+  return { default: phaser, Scene: phaser.Scene };
 });
 vi.mock("../services/AudioBus", () => ({ AudioBus: { PlaySfx: vi.fn() } }));
 afterAll(() => vi.unstubAllGlobals());
@@ -34,6 +37,102 @@ function createScene(gameMode: GameMode) {
   });
   return scene;
 }
+
+it("keeps the labels and overlays at screen size throughout a wheel zoom", () => {
+  const scene = createScene(GameMode.ASCENT);
+  const Zoom: typeof Phaser.Cameras.Scene2D.Effects.Zoom = require("phaser/src/cameras/2d/effects/Zoom");
+  const camera = Object.assign(new EventEmitter(), { zoom: gridZoom.scale });
+  const effect = new Zoom(camera as unknown as Phaser.Cameras.Scene2D.Camera);
+  Object.assign(camera, { zoomTo: effect.start.bind(effect) });
+  const panel = () => ({
+    setPosition: vi.fn().mockReturnThis(),
+    setScale: vi.fn().mockReturnThis(),
+  });
+  const backdrop = panel();
+  const overlay = panel();
+  const statsPanel = panel();
+  const holdBox = { setLabelScale: vi.fn() };
+  const nextPreview = { setLabelScale: vi.fn() };
+  Object.assign(scene, {
+    cameras: { main: camera },
+    _viewPortHalfWidth: 800, _viewPortHalfHeight: 450,
+    backdrop, overlay, statsPanel, holdBox, nextPreview,
+  });
+  const pointer = { event: { deltaMode: 0 } } as Phaser.Input.Pointer;
+  for (let n = 0; n < 4; n++) scene["onGridWheel"](pointer, [], 0, 100);
+  for (const delta of [50, 100]) {
+    effect.update(0, delta);
+    const inverse = 1 / camera.zoom;
+    for (const layer of [backdrop, overlay]) {
+      expect(layer.setPosition).toHaveBeenLastCalledWith(
+        800 * (1 - inverse), 450 * (1 - inverse),
+      );
+      expect(layer.setScale).toHaveBeenLastCalledWith(inverse);
+    }
+    expect(statsPanel.setScale).toHaveBeenLastCalledWith(inverse);
+    expect(holdBox.setLabelScale).toHaveBeenLastCalledWith(inverse);
+    expect(nextPreview.setLabelScale).toHaveBeenLastCalledWith(inverse);
+  }
+  expect(camera.zoom).toBe(0.6);
+  scene["isPaused"] = true;
+  scene["onGridWheel"](pointer, [], 0, -100);
+  expect(effect.isRunning).toBe(false);
+  scene["isPaused"] = false;
+  for (let n = 0; n < 4; n++) scene["onGridWheel"](pointer, [], 0, -100);
+  effect.update(0, 150);
+  expect(camera.zoom).toBe(0.8);
+});
+
+it("keeps all four lock cells and the original row positions for a neon Quad", () => {
+  const scene = createScene(GameMode.INFINITY);
+  const flash = vi.fn();
+  Object.assign(scene, {
+    neon: { flash },
+    currentTetriminoType: "I",
+    currentShape: SHAPES.I[Rotation.RIGHT],
+    currentPosition: { x: 7, y: 16 },
+  });
+  for (const row of scene["grid"].slice(-4)) row.fill("J", 0, 9);
+  scene["lockTetrimino"]();
+
+  expect(flash).toHaveBeenCalledTimes(44);
+  for (let y = 16; y < 20; y++) {
+    expect(flash).toHaveBeenCalledWith(9, y, SHAPE_TO_BLOCKSKIN_FRAME.I, "lock");
+    expect(flash).toHaveBeenCalledWith(0, y, SHAPE_TO_BLOCKSKIN_FRAME.J, "clear");
+    expect(flash).toHaveBeenCalledWith(9, y, SHAPE_TO_BLOCKSKIN_FRAME.I, "clear");
+  }
+});
+
+it("loads both neon sheets before the skin selector or game can open", () => {
+  const menu = new MainMenuScene();
+  const load = { audio: vi.fn(), spritesheet: vi.fn() };
+  Object.assign(menu, { load });
+  menu.preload();
+  for (const key of ["neon", "neon-outline"]) {
+    expect(load.spritesheet).toHaveBeenCalledWith(
+      key,
+      `assets/gfx/spritesheets/${key}.png`,
+      { frameWidth: 30, frameHeight: 30 },
+    );
+  }
+});
+
+it("loads the background video only if enabled", () => {
+  const scene = createScene(GameMode.ASCENT);
+  const load = { audio: vi.fn(), image: vi.fn(), video: vi.fn() };
+  Object.assign(scene, { load });
+  const video = vi.spyOn(VideoSettings, "get").mockReturnValue(false);
+  try {
+    scene.preload();
+    expect(load.video).not.toHaveBeenCalled();
+
+    video.mockReturnValue(true);
+    scene.preload();
+    expect(load.video).toHaveBeenCalledWith("bubbles", "assets/mov/bubbles.mp4");
+  } finally {
+    video.mockRestore();
+  }
+});
 
 function addTspinCallout(scene: GameScene) {
   // Run Phaser's tween logic in fixed time steps without a canvas or real clock.

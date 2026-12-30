@@ -25,17 +25,28 @@ export class HelpScene extends Phaser.Scene {
 
     const bindings = InputSettings.InputBinding;
     const style = { fontFamily: "Orbitron, sans-serif", fontSize: "22px" };
-    inputActions.forEach((action, i) => {
+    const addRow = (i: number, label: string, control: string) => {
       const y = height * 0.22 + i * 42;
-      this.add
-        .text(width * 0.25, y, i18next.t(actionLabels[action]), style)
-        .setOrigin(0, 0.5);
+      this.add.text(width * 0.25, y, label, style).setOrigin(0, 0.5);
 
       this.add
-        .text(width * 0.75, y, keyLabel(bindings[action]) ?? "?", style)
+        .text(width * 0.75, y, control, style)
         .setColor("#70faff")
         .setOrigin(1, 0.5);
+    };
+
+    inputActions.forEach((action, i) => {
+      addRow(
+        i,
+        i18next.t(actionLabels[action]),
+        keyLabel(bindings[action]) ?? "?",
+      );
     });
+    addRow(
+      inputActions.length,
+      i18next.t("controls.boardZoom"),
+      i18next.t("controls.zoomWheel"),
+    );
 
     const hint = "ESC: " + i18next.t("labels.back");
     this.add

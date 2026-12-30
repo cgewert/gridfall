@@ -19,6 +19,7 @@ import { InputSettings } from "./services/InputSettings";
 import { ControlsMenuScene } from "./scenes/menus/ControlsMenuScene";
 import { SkinSettings } from "./services/SkinSettings";
 import { SpawnSettings } from "./services/SpawnSettings";
+import { VideoSettings } from "./services/VideoSettings";
 import { HighscoreService } from "./services/HighScoreService";
 import { HighscoreScene } from "./scenes/high-score-scene";
 import { HelpScene } from "./scenes/help-scene";
@@ -114,6 +115,7 @@ i18next.use(LanguageDetector).init({
 
 // Initialize all game services and load persistet settings.
 LanguageSettings.load();
+VideoSettings.load();
 const game = new Game();
 LanguageSettings.init(game);
 LanguageSettings.set(LanguageSettings.get());

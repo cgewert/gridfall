@@ -61,8 +61,18 @@ export class LineClearCountdown
     this._text.setOrigin(origin.x, origin.y);
 
     this.add(this._text);
-    this.setDepth(500);
     scene.add.existing(this);
+
+    // Draw the same counter below and above the pieces. The two passes
+    // combine to ~15% on the grid, but only 5.5% shows over opaque blocks.
+    this.setAlpha(0.1);
+    const overlay = scene.add
+      .container(0, 0)
+      .setExclusive(false)
+      .add(this)
+      .setDepth(500)
+      .setAlpha(0.55);
+    this.once(Phaser.GameObjects.Events.DESTROY, () => overlay.destroy());
   }
 
   public get UseAutoAlign(): boolean {

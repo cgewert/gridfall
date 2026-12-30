@@ -29,7 +29,10 @@
     "sliderMusicVolume": "音楽の音量",
     "sliderSfxVolume": "SFXの音量",
     "settings": {
-      "language": "言語"
+      "language": "言語",
+      "videoBackground": "背景動画",
+      "on": "オン",
+      "off": "オフ"
     }
   },
   "hints": {
@@ -76,6 +79,8 @@
     "holdAlternative": "ピースをホールド（予備キー）",
     "pause": "ゲームを一時停止",
     "restartRound": "ラウンドをやり直す",
+    "boardZoom": "フィールドのズーム",
+    "zoomWheel": "マウスホイール ↑ 拡大　↓ 縮小",
     "back": "戻る"
   },
   "highscores": {
