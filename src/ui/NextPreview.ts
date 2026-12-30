@@ -64,6 +64,11 @@ export class NextPreview extends Phaser.GameObjects.Container {
     this.scene.add.existing(this);
   }
 
+  public setLabelScale(scale: number): void {
+    const border = this._config.borderThickness ?? 5;
+    this._label.setScale(scale).setY(-border / 2 - 24 * scale);
+  }
+
   public centerGroupInBox(group: Phaser.GameObjects.Group): void {
     const sprites = group.getChildren() as Phaser.GameObjects.Sprite[];
     if (sprites.length === 0) return;

@@ -29,7 +29,10 @@
     "sliderMusicVolume": "Music Volume",
     "sliderSfxVolume": "SFX Volume",
     "settings": {
-      "language": "Language"
+      "language": "Language",
+      "videoBackground": "Background video",
+      "on": "On",
+      "off": "Off"
     }
   },
   "hints": {
@@ -76,6 +79,8 @@
     "holdAlternative": "Hold (alternate)",
     "pause": "Pause Game",
     "restartRound": "Restart Round",
+    "boardZoom": "Playfield Zoom",
+    "zoomWheel": "Mouse Wheel ↑ Zoom In   ↓ Zoom Out",
     "back": "Back"
   },
   "highscores": {

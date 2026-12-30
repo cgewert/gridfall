@@ -5,6 +5,11 @@ import { t } from "i18next";
 import { SettingsEvents } from "../../services/SettingsEvents";
 import { MenuList } from "./MenuList";
 
+type SettingsRow = {
+  bg: Phaser.GameObjects.Rectangle;
+  label: Phaser.GameObjects.Text;
+};
+
 export abstract class BaseMenuScene extends Phaser.Scene {
   protected parentKey?: string;
   protected menuList?: MenuList;
@@ -127,6 +132,33 @@ export abstract class BaseMenuScene extends Phaser.Scene {
 
   /** Will be called before the menu starts closing */
   protected abstract beforeClose(): void;
+
+  /** Animate just the selected frame, leaving value and slider tweens alone. */
+  protected focusRow(rows: SettingsRow[], current: number, next: number): number {
+    if (!rows.length) return -1;
+    const index = (next + rows.length) % rows.length;
+    if (index === current) return current;
+
+    const previous = rows[current];
+    if (previous) {
+      this.tweens.killTweensOf(previous.bg);
+      previous.bg.setScale(1);
+    }
+
+    rows.forEach(({ bg, label }, i) => {
+      const focused = i === index;
+      bg.setStrokeStyle(focused ? 2 : 1, 0x00ffff, focused ? 1 : 0.6);
+      label.setColor(focused ? "#cfefff" : "#9ad");
+    });
+    this.tweens.add({
+      targets: rows[index].bg,
+      scaleX: 1.03,
+      duration: 140,
+      yoyo: true,
+      ease: "Sine.easeInOut",
+    });
+    return index;
+  }
 
   /**
    * Updates the menus text when the language changes.

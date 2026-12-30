@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import { GameSceneConfiguration } from "./game-scene";
 import { BlockSkin } from "../shapes";
 import { addScanlines, addSceneBackground } from "../effects/effects";
+import { NeonBloom } from "../effects/NeonBloom";
 import {
   AudioAnalysis,
   CreateAudioAnalysis,
@@ -42,10 +43,13 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   public preload() {
-    this.load.spritesheet("neon", "assets/gfx/spritesheets/neon.png", {
-      frameWidth: 30,
-      frameHeight: 30,
-    });
+    // Both the skin selector and the game need the matching neon masks.
+    for (const key of [BlockSkin.MINOS_NEON, NeonBloom.texture]) {
+      this.load.spritesheet(key, `assets/gfx/spritesheets/${key}.png`, {
+        frameWidth: 30,
+        frameHeight: 30,
+      });
+    }
 
     this.load.spritesheet("minos1", "assets/gfx/spritesheets/minos-1.png", {
       frameWidth: 64,

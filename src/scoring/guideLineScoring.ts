@@ -30,6 +30,9 @@ export interface ApplyClearOutput {
   calloutText: string | null; // one string (can include \n)
 }
 
+// Additional points by number of lines cleared, before the level multiplier.
+const PERFECT_CLEAR_BONUS = [0, 800, 1200, 1800, 2000] as const;
+
 // Guideline base points + T-Spin/Mini
 function basePoints(label: ClearLabel, level: number): number {
   if (label.label === "SINGLE") return 100 * level;
@@ -84,9 +87,9 @@ function linesToStdLabel(
 export function applyGuidelineClearScore(
   input: ApplyClearInput
 ): ApplyClearOutput {
-  const { state, linesCleared, spin, perfectClear } = input;
-
-  const lc = linesCleared as 0 | 1 | 2 | 3 | 4;
+  const { state, linesCleared: lc, spin } = input;
+  const didClearLines = lc > 0;
+  const perfectClear = didClearLines && input.perfectClear;
 
   // --- Build label (display + scoring driver) ---
   let label: ClearLabel = { label: "NONE" };
@@ -104,7 +107,6 @@ export function applyGuidelineClearScore(
 
   // --- Combo update (Guideline style): only if linesCleared>0 ---
   let nextCombo = state.combo;
-  const didClearLines = lc > 0;
   if (didClearLines) nextCombo = Math.max(-1, nextCombo) + 1;
   else nextCombo = -1;
 
@@ -127,9 +129,9 @@ export function applyGuidelineClearScore(
   // --- Combo bonus (additive, not multiplied) ---
   if (didClearLines) gained += 50 * nextCombo * state.level;
 
-  // TODO: Perfect Clear bonus ?
   if (perfectClear) {
-    // gained += ...
+    const bonus = lc === 4 && b2bApplied ? 3200 : PERFECT_CLEAR_BONUS[lc];
+    gained += bonus * state.level;
   }
 
   // --- Next B2B state ---

@@ -37,7 +37,7 @@ export class CountdownOverlay {
     }
   }
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, parent?: Phaser.GameObjects.Container) {
     this.scene = scene;
 
     const { width, height } = scene.scale;
@@ -54,6 +54,7 @@ export class CountdownOverlay {
       .setOrigin(0.5)
       .setDepth(10_000)
       .setVisible(false);
+    parent?.add(this.text);
 
     this.current = 3;
   }
