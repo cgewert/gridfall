@@ -22,7 +22,7 @@ export class AudioMenuScene extends BaseMenuScene {
   private musicFill!: Phaser.GameObjects.Rectangle;
   private sfxFill!: Phaser.GameObjects.Rectangle;
   private sliders: SliderRef[] = [];
-  private activeIndex = 0;
+  private activeIndex = -1;
   private labelStyle: Phaser.Types.GameObjects.Text.TextStyle = {
     fontFamily: "Orbitron, sans-serif",
     fontSize: "22px",
@@ -167,24 +167,7 @@ export class AudioMenuScene extends BaseMenuScene {
   }
 
   private setActiveSlider(i: number) {
-    if (!this.sliders.length) return;
-    this.activeIndex = (i + this.sliders.length) % this.sliders.length;
-
-    this.sliders.forEach((s, idx) => {
-      const focused = idx === this.activeIndex;
-      s.bg.setStrokeStyle(focused ? 2 : 1, 0x00ffff, focused ? 1.0 : 0.6);
-      s.bg.setScale(focused ? 1.0 : 1.0);
-      s.label.setStyle({ color: focused ? "#cfefff" : "#9ad" });
-      if (focused) {
-        this.tweens.add({
-          targets: s.bg,
-          scaleX: 1.03,
-          duration: 140,
-          yoyo: true,
-          ease: "Sine.easeInOut",
-        });
-      }
-    });
+    this.activeIndex = this.focusRow(this.sliders, this.activeIndex, i);
   }
 
   private nudgeActive(delta: number) {
@@ -209,6 +192,7 @@ export class AudioMenuScene extends BaseMenuScene {
 
   private onShutdown() {
     this.tweens.killAll();
+    this.activeIndex = -1;
     this.sliders = [];
   }
 }

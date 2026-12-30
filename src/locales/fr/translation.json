@@ -79,6 +79,8 @@
     "holdAlternative": "Maintenir la pièce (autre touche)",
     "pause": "Mettre le jeu en pause",
     "restartRound": "Redémarrer la manche",
+    "boardZoom": "Zoom de la grille",
+    "zoomWheel": "Molette ↑ Agrandir   ↓ Réduire",
     "back": "Retour"
   },
   "highscores": {

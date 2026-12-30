@@ -79,6 +79,8 @@
     "holdAlternative": "Hold (alternate)",
     "pause": "Pause Game",
     "restartRound": "Restart Round",
+    "boardZoom": "Playfield Zoom",
+    "zoomWheel": "Mouse Wheel ↑ Zoom In   ↓ Zoom Out",
     "back": "Back"
   },
   "highscores": {

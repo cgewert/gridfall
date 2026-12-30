@@ -105,6 +105,10 @@ export class HoldBox extends Phaser.GameObjects.Container {
     return this._holdGroup;
   }
 
+  public setLabelScale(scale: number): void {
+    this._label.setScale(scale).setY(-24 * scale);
+  }
+
   private centerHoldGroupInBox(): void {
     const sprites =
       this._holdGroup.getChildren() as Phaser.GameObjects.Sprite[];

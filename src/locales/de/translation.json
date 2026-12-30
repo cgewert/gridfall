@@ -79,6 +79,8 @@
     "holdAlternative": "Block halten (alternativ)",
     "pause": "Spiel pausieren",
     "restartRound": "Runde neu starten",
+    "boardZoom": "Spielfeld-Zoom",
+    "zoomWheel": "Mausrad ↑ vergrößern   ↓ verkleinern",
     "back": "Zurück"
   },
   "highscores": {

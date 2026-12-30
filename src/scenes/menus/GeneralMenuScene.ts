@@ -2,6 +2,7 @@
 import { BaseMenuScene } from "../../ui/menu/BaseMenu";
 import { NeonBloom } from "../../effects/NeonBloom";
 import { NeonPulse } from "../../effects/NeonPulse";
+import { gridZoom } from "../../layout/GridZoom";
 import { LanguageSettings, LOCALE_NAME } from "../../services/LanguageSettings";
 import { SpawnSettings } from "../../services/SpawnSettings";
 import { VideoSettings } from "../../services/VideoSettings";
@@ -13,8 +14,12 @@ import { SHAPE_TO_BLOCKSKIN_FRAME, SKIN_LABEL } from "../../shapes";
 export class GeneralMenuScene extends BaseMenuScene {
   public static readonly KEY = "GeneralMenuScene";
   public static readonly HINT = "hints.mnu-general";
+  private static readonly ZOOM_ROW = 4;
+  protected override panelHeight = 508;
 
   private textLanguage!: Phaser.GameObjects.Text;
+  private zoomMinus!: Phaser.GameObjects.Text;
+  private zoomPlus!: Phaser.GameObjects.Text;
   private preview!: Phaser.GameObjects.Container;
   private neonPreview?: {
     lights: Phaser.GameObjects.Container;
@@ -31,7 +36,7 @@ export class GeneralMenuScene extends BaseMenuScene {
     h: number;
   }[] = [];
 
-  private activeIndex = 0;
+  private activeIndex = -1;
 
   // keyboard handler-refs
   private onUp!: () => void;
@@ -47,11 +52,11 @@ export class GeneralMenuScene extends BaseMenuScene {
   public create(data: { parentKey?: string } = {}): void {
     super.create(data);
 
-    this.addLanguageRow(0, -72);
-    this.addSkinRow(1, -4);
-    this.addSettingRow(64, "Spawn System", SPAWN_LABEL[SpawnSettings.get()]);
+    this.addLanguageRow(0, -106);
+    this.addSkinRow(1, -38);
+    this.addSettingRow(30, "Spawn System", SPAWN_LABEL[SpawnSettings.get()]);
     const video = this.addSettingRow(
-      132,
+      98,
       t("labels.settings.videoBackground"),
       this.videoLabel(),
     );
@@ -59,6 +64,7 @@ export class GeneralMenuScene extends BaseMenuScene {
       this.setActiveIndex(3);
       this.toggleVideo();
     });
+    this.addZoomRow(166);
     this.setActiveIndex(0);
 
     // Keyboard
@@ -152,6 +158,53 @@ export class GeneralMenuScene extends BaseMenuScene {
     return bg;
   }
 
+  private addZoomRow(y: number) {
+    const index = GeneralMenuScene.ZOOM_ROW;
+    const bg = this.addSettingRow(y, t("controls.boardZoom"), "");
+    const center = 196;
+    this.entries[index].value.setX(center).setOrigin(0.5);
+
+    const onWheel = (pointer: Phaser.Input.Pointer, _dx: number, dy: number) => {
+      const event = pointer.event as WheelEvent;
+      if (event.ctrlKey || event.metaKey) return;
+      if (!gridZoom.scroll(dy, event.deltaMode)) return;
+      this.setActiveIndex(index);
+      this.refreshZoom();
+    };
+    bg.setInteractive()
+      .on("pointerdown", () => this.setActiveIndex(index))
+      .on("wheel", onWheel);
+
+    const button = (direction: -1 | 1) => {
+      const text = this.add
+        .text(center + direction * 58, y, direction < 0 ? "−" : "+", {
+          fontFamily: "sans-serif",
+          fontSize: "26px",
+          color: "#70faff",
+          padding: { x: 12, y: 5 },
+        })
+        .setOrigin(0.5)
+        .setInteractive({ useHandCursor: true })
+        .on("pointerdown", () => {
+          this.setActiveIndex(index);
+          if (gridZoom.adjust(direction)) this.refreshZoom();
+        })
+        .on("wheel", onWheel);
+      this.modal.add(text);
+      return text;
+    };
+    this.zoomMinus = button(-1);
+    this.zoomPlus = button(1);
+    this.refreshZoom();
+  }
+
+  private refreshZoom() {
+    const row = this.entries[GeneralMenuScene.ZOOM_ROW];
+    row.value.setText(`${gridZoom.percentage} %`);
+    this.zoomMinus.setAlpha(gridZoom.canAdjust(-1) ? 1 : 0.3);
+    this.zoomPlus.setAlpha(gridZoom.canAdjust(1) ? 1 : 0.3);
+  }
+
   private videoLabel() {
     return t(VideoSettings.get() ? "labels.settings.on" : "labels.settings.off");
   }
@@ -163,15 +216,7 @@ export class GeneralMenuScene extends BaseMenuScene {
   }
 
   private setActiveIndex(i: number) {
-    if (!this.entries.length) return;
-    this.activeIndex = (i + this.entries.length) % this.entries.length;
-
-    this.entries.forEach((e, idx) => {
-      const focused = idx === this.activeIndex;
-      e.bg.setStrokeStyle(focused ? 2 : 1, 0x00ffff, focused ? 1.0 : 0.6);
-      e.bg.setScale(focused ? 1.02 : 1.0);
-      e.label.setStyle({ color: focused ? "#cfefff" : "#9ad" });
-    });
+    this.activeIndex = this.focusRow(this.entries, this.activeIndex, i);
   }
 
   private onChange(dir: -1 | 1, event: KeyboardEvent) {
@@ -182,6 +227,8 @@ export class GeneralMenuScene extends BaseMenuScene {
     } else if (this.activeIndex === 2) {
       if (dir < -1) this.prevSpawnSystem();
       else this.nextSpawnSystem();
+    } else if (this.activeIndex === GeneralMenuScene.ZOOM_ROW) {
+      if (gridZoom.adjust(dir)) this.refreshZoom();
     } else {
       this.toggleVideo(event);
     }
@@ -234,6 +281,9 @@ export class GeneralMenuScene extends BaseMenuScene {
     this.textLanguage.setText(t("labels.settings.language"));
     this.entries[3].label.setText(t("labels.settings.videoBackground"));
     this.entries[3].value.setText(this.videoLabel());
+    this.entries[GeneralMenuScene.ZOOM_ROW].label.setText(
+      t("controls.boardZoom"),
+    );
   }
 
   //   private onPadDown(_pad: any, btn: any, val: number) {
@@ -263,6 +313,7 @@ export class GeneralMenuScene extends BaseMenuScene {
     // this.input.gamepad?.off("down", this.onPadDown, this);
 
     this.tweens.killAll();
+    this.activeIndex = -1;
     this.entries = [];
     this.time.clearPendingEvents();
     this.input.removeAllListeners();

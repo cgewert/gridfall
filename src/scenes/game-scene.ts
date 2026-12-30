@@ -26,6 +26,7 @@ import {
 } from "../fonts";
 import { addSceneBackground } from "../effects/effects";
 import { NeonBloom } from "../effects/NeonBloom";
+import { gridZoom } from "../layout/GridZoom";
 import {
   DefaultGameModeDecorators,
   GameActions,
@@ -83,6 +84,7 @@ export class GameScene extends Phaser.Scene {
     key: "GameScene",
   };
   private static readonly PAUSE_OVERLAY_DEPTH = 9999;
+  private static readonly PIECE_DEPTH = 1; // Above the grid and Rush counter.
   private static readonly MAX_ARR_STEPS_PER_UPDATE = 20;
 
   private net!: GridfallNetClient;
@@ -160,6 +162,9 @@ export class GameScene extends Phaser.Scene {
 
   private backgroundVideo?: Phaser.GameObjects.Video;
   private neon?: NeonBloom;
+  private backdrop!: Phaser.GameObjects.Container;
+  private overlay!: Phaser.GameObjects.Container;
+  private statsPanel!: Phaser.GameObjects.Container;
 
   private gameOver: boolean = false;
   private static readonly previewSize = 5; // Size of the Tetrimino preview
@@ -347,7 +352,7 @@ export class GameScene extends Phaser.Scene {
     //     this.net.hello("SirKnumskull");
     //   })
     //   .catch((e) => console.error("WS connect failed", e));
-    addSceneBackground(this);
+    this.backdrop = this.add.container(0, 0, [addSceneBackground(this)]);
     const tspinImage = this.add.image(0, 0, "tspin_single");
     this.pcImage = this.add
       .image(this.scale.width / 2, this.scale.height / 2, "pc_image")
@@ -362,6 +367,7 @@ export class GameScene extends Phaser.Scene {
     this.pcCallout = new PcCallout(this, this.pcImage);
     if (VideoSettings.get()) {
       const video = this.add.video(0, 0, "bubbles");
+      this.backdrop.add(video);
       this.backgroundVideo = video;
       const scale = Math.max(
         this.scale.width / video.width,
@@ -488,7 +494,12 @@ export class GameScene extends Phaser.Scene {
       })
       .setDepth(10000);
 
+    this.statsPanel = this.add.container(
+      this.gridOffsetX + GameScene.totalGridWidth + 32,
+      this.gridOffsetY + GameScene.BLOCKSIZE * 10 + 20,
+    );
     this.comboText = this.add.text(0, 0, "", GUI_COMBO_STYLE);
+    this.statsPanel.add(this.comboText);
 
     this.initializeGrid();
     this.createGridGraphics({
@@ -532,7 +543,13 @@ export class GameScene extends Phaser.Scene {
       this.gridOffsetY + 6,
     );
 
-    this.countdown = new CountdownOverlay(this);
+    this.overlay = this.add
+      .container(0, 0, [this.pauseContainer, this.sakuraEmitter])
+      .setDepth(GameScene.PAUSE_OVERLAY_DEPTH);
+    this.countdown = new CountdownOverlay(this, this.overlay);
+    this.cameras.main.setZoom(gridZoom.scale);
+    this.layoutZoom();
+    this.input.on("wheel", this.onGridWheel, this);
     this.renderNextQueue();
     // When the countdown starts, the round phase changes from idle to countdown
     this.phase = RoundPhase.Countdown;
@@ -552,6 +569,40 @@ export class GameScene extends Phaser.Scene {
       this.gridOffsetX - 150,
       this.gridOffsetY + GameScene.totalGridHeight - tspinImage.height / 2 - 100,
     );
+  }
+
+  private onGridWheel(
+    pointer: Phaser.Input.Pointer,
+    _over: Phaser.GameObjects.GameObject[],
+    _deltaX: number,
+    deltaY: number,
+  ): void {
+    if (this.isPaused || this.gameOver) return;
+    const event = pointer.event as WheelEvent;
+    if (event.ctrlKey || event.metaKey) return;
+    if (!gridZoom.scroll(deltaY, event.deltaMode)) return;
+    this.cameras.main.zoomTo(
+      gridZoom.scale,
+      150,
+      "Sine.easeOut",
+      true,
+      this.layoutZoom,
+      this,
+    );
+  }
+
+  private layoutZoom(): void {
+    // The camera moves the board, previews, pieces and effects together.
+    // Cancel its scale about the screen center for full-screen content.
+    const inverse = 1 / this.cameras.main.zoom;
+    const x = this._viewPortHalfWidth * (1 - inverse);
+    const y = this._viewPortHalfHeight * (1 - inverse);
+    this.backdrop.setPosition(x, y).setScale(inverse);
+    this.overlay.setPosition(x, y).setScale(inverse);
+    // The labels and stats follow their anchors but keep their original size.
+    this.holdBox.setLabelScale(inverse);
+    this.nextPreview.setLabelScale(inverse);
+    this.statsPanel.setScale(inverse);
   }
 
   private createServerConnection() {
@@ -633,10 +684,7 @@ export class GameScene extends Phaser.Scene {
    * This way each game mode can show different decorators as needed.
    */
   public createDecorators(decorators: string[]) {
-    let lastRef: Decorators.TextBox | Decorators.LineClearCountdown | null =
-      null; // Reference to the last created decorator for alignment
-    let prevRef: Decorators.TextBox | Decorators.LineClearCountdown | null =
-      null; // Reference to the previous decorator for alignment
+    let lastRef: Decorators.TextBox | null = null;
 
     // Reset decorator references
     this.timer?.destroy();
@@ -654,6 +702,7 @@ export class GameScene extends Phaser.Scene {
     decorators = Array.from(new Set(decorators));
 
     decorators.forEach((dec) => {
+      const prevRef = lastRef;
       switch (dec) {
         case "TimerDisplay":
           this.timer = new Decorators.TimerDisplay(this, {
@@ -672,9 +721,6 @@ export class GameScene extends Phaser.Scene {
             useLinearBackground: true,
             autostart: false,
           });
-          this.timer.Padding = 25;
-          this.add.existing(this.timer);
-          prevRef = lastRef;
           lastRef = this.timer;
           break;
         case "LinesClearedDisplay":
@@ -692,8 +738,6 @@ export class GameScene extends Phaser.Scene {
               useLinearBackground: true,
             }),
           );
-          this.linesText.Padding = 25;
-          prevRef = lastRef;
           lastRef = this.linesText;
           break;
         case "ScoreDisplay":
@@ -711,8 +755,6 @@ export class GameScene extends Phaser.Scene {
               useLinearBackground: true,
             }),
           );
-          this.scoreText.Padding = 25;
-          prevRef = lastRef;
           lastRef = this.scoreText;
           break;
         case "LevelDisplay":
@@ -730,8 +772,6 @@ export class GameScene extends Phaser.Scene {
               useLinearBackground: true,
             }),
           );
-          this.levelText.Padding = 25;
-          prevRef = lastRef;
           lastRef = this.levelText;
           break;
         case "TargetLineClearsDisplay":
@@ -741,8 +781,6 @@ export class GameScene extends Phaser.Scene {
             limit: 40,
             textStyle: DEFAULT_FONT_STYLE,
           });
-          prevRef = lastRef;
-          lastRef = this.linesCountdown;
           const gridRect = new Phaser.Geom.Rectangle(
             this.gridOffsetX,
             this.gridOffsetY,
@@ -754,7 +792,6 @@ export class GameScene extends Phaser.Scene {
             color: "#ffffff",
             align: "center",
           });
-          this.linesCountdown.TextObject.setAlpha(0.15);
           this.linesCountdown.TextObject.setStroke("#000000", 10);
           this.linesCountdown.TextObject.setShadow(
             0,
@@ -769,35 +806,32 @@ export class GameScene extends Phaser.Scene {
             minFontSize: 18,
             maxFontSize: 200,
           });
-          break;
+          // The Rush counter belongs to the board, outside the stats panel.
+          return;
         default:
-          break;
+          return;
       }
 
-      if (lastRef === null) return;
-      // Align decorators to bottom-left in order
-      if (prevRef === null) {
-        // Placing the first decorator
-        lastRef.setPosition(
-          this.gridOffsetX + GameScene.gridWidth * GameScene.BLOCKSIZE + 32,
-          this.gridOffsetY + GameScene.BLOCKSIZE * 10 + 20,
+      lastRef.Padding = 25;
+      this.statsPanel.add(lastRef);
+      if (prevRef) {
+        Display.Align.To.BottomLeft(
+          lastRef,
+          prevRef,
+          0,
+          lastRef.ActualRenderHeight + 8,
         );
-      } else {
-        if (lastRef.UseAutoAlign) {
-          Display.Align.To.BottomLeft(
-            lastRef,
-            prevRef,
-            0,
-            lastRef.ActualRenderHeight + 8,
-          );
-        }
       }
     });
 
-    // Align the combo text to the last decorator
+    // Align the combo text to the last side-panel decorator.
+    if (!lastRef) {
+      this.comboText.setPosition(0, 0);
+      return;
+    }
     Display.Align.To.BottomLeft(
       this.comboText,
-      lastRef!,
+      lastRef,
       0,
       this.comboText.displayHeight + 25,
     );
@@ -1131,6 +1165,7 @@ export class GameScene extends Phaser.Scene {
 
           const frame = SHAPE_TO_BLOCKSKIN_FRAME[this.currentTetriminoType];
           const block = this.add.sprite(blockX, blockY, this._blockSkin, frame);
+          block.setDepth(GameScene.PIECE_DEPTH);
           block.setDisplaySize(GameScene.BLOCKSIZE, GameScene.BLOCKSIZE);
           block.setOrigin(0);
           this.currentTetrimino.add(block);
@@ -1289,6 +1324,7 @@ export class GameScene extends Phaser.Scene {
 
           const block = this.add
             .sprite(posX, posY, this._blockSkin, frame)
+            .setDepth(GameScene.PIECE_DEPTH)
             .setAlpha(0.3)
             .setOrigin(0)
             .setDisplaySize(GameScene.BLOCKSIZE, GameScene.BLOCKSIZE);
@@ -1566,6 +1602,7 @@ export class GameScene extends Phaser.Scene {
               this._blockSkin,
               this.getOriginalSkinFrame(cell),
             )
+            .setDepth(GameScene.PIECE_DEPTH)
             .setOrigin(0)
             .setDisplaySize(GameScene.BLOCKSIZE, GameScene.BLOCKSIZE);
 

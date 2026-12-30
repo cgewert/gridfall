@@ -5,10 +5,11 @@ import { ACCENT_COLOR } from "../colors";
 
 const MAX_ARGENTINO_COLOR = "#00FFFF";
 
-export function addSceneBackground(scene: Phaser.Scene): void {
+export function addSceneBackground(scene: Phaser.Scene) {
   const bgGraphics = scene.add.graphics();
   bgGraphics.fillStyle(ACCENT_COLOR, 1);
   bgGraphics.fillRect(0, 0, scene.scale.width, scene.scale.height);
+  return bgGraphics;
 }
 
 /***

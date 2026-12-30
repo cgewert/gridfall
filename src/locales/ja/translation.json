@@ -79,6 +79,8 @@
     "holdAlternative": "ピースをホールド（予備キー）",
     "pause": "ゲームを一時停止",
     "restartRound": "ラウンドをやり直す",
+    "boardZoom": "フィールドのズーム",
+    "zoomWheel": "マウスホイール ↑ 拡大　↓ 縮小",
     "back": "戻る"
   },
   "highscores": {
